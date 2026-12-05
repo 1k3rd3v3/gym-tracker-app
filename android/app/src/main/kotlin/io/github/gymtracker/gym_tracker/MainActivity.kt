@@ -1,0 +1,5 @@
+package io.github.gymtracker.gym_tracker
+
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity()
