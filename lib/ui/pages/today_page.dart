@@ -71,7 +71,7 @@ class TodayPage extends StatelessWidget {
       ])),
       const SizedBox(height: 12),
       Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CardHead(Icons.fitness_center_rounded, 'Esta semana', sub: 'Repeticiones por día', trailing: repsPrev > 0 ? Text('${repsNow >= repsPrev ? '+' : '−'}${((repsNow - repsPrev).abs() / repsPrev * 100).round()} %', style: T.b(context, 13)) : null),
+        CardHead(Icons.bar_chart_rounded, 'Esta semana', sub: 'Repeticiones por día', trailing: repsPrev > 0 ? Text('${repsNow >= repsPrev ? '+' : '−'}${((repsNow - repsPrev).abs() / repsPrev * 100).round()} %', style: T.b(context, 13)) : null),
         const SizedBox(height: 8),
         ValueUnit(thousands(repsNow), 'reps', size: 30),
         const SizedBox(height: 10),
@@ -131,7 +131,7 @@ class TodayPage extends StatelessWidget {
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (active == null && next != null) Pill('~$minutes min', icon: Icons.schedule_rounded, onHero: true),
-          if (active == null && next != null) Pill('${next.exercises.length} ejercicios', icon: Icons.fitness_center_rounded, onHero: true),
+          if (active == null && next != null) Pill('${next.exercises.length} ejercicios', icon: Icons.format_list_bulleted_rounded, onHero: true),
           if (meso.deload) const Pill('Descarga', icon: Icons.spa_outlined, accent: true) else Pill(meso.label, onHero: true),
           if (ready.mult != 1 || s.todayCheckin != null) Pill(ready.mult < 1 ? ready.label : ready.mult > 1 ? ready.label : 'Disposición normal', icon: Icons.bolt_rounded, onHero: ready.mult >= 1, accent: ready.mult < 1),
         ]),

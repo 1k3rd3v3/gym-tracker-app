@@ -97,7 +97,7 @@ class _TabBar extends StatelessWidget {
         SizedBox(width: 86, child: OverflowBox(maxHeight: 110, alignment: Alignment.bottomCenter, child: Padding(padding: const EdgeInsets.only(bottom: 14), child: Press(onTap: () => openTraining(context), semantics: s.active != null ? 'Volver al entreno' : 'Entrenar', scale: 0.92,
           child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: 66, height: 66,
             decoration: BoxDecoration(color: s.active != null ? p.accent : p.ink, borderRadius: BorderRadius.circular(22), border: Border.all(color: p.bg, width: 5), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -8)]),
-            child: Icon(s.active != null ? Icons.timer_rounded : Icons.fitness_center_rounded, size: 26, color: s.active != null ? Colors.white : p.onInk)))))),
+            child: s.active != null ? const Icon(Icons.timer_rounded, size: 26, color: Colors.white) : Transform.rotate(angle: -0.7854, child: Icon(Icons.fitness_center_rounded, size: 27, color: p.onInk))))))),
         item(2), item(3)]))),
     ]);
   }
