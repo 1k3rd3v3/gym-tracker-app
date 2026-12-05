@@ -115,7 +115,8 @@ class _WorkoutPageState extends State<WorkoutPage> {
     final res = await Navigator.push<CameraSetResult>(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => CameraSetPage(exercise: st.exercise, kg: st.kg, targetReps: re == null ? (st.reps > 0 ? st.reps : 10) : targetReps(re.repMin, re.repMax), rirTarget: re?.rir ?? 1, profile: s.profile!)));
     if (res == null || !mounted) return;
     st.reps = res.reps; st.cam = res.analysis.toJson();
-    if (res.analysis.rir != null) { st.rir = res.analysis.rir!.round().toDouble().clamp(0, 6); st.rpe = res.analysis.rpe; }
+    // El RIR estimado por la velocidad solo se apunta si la estimación es fiable; si no, se mantiene el tuyo.
+    if (res.analysis.rir != null && res.analysis.conf >= 0.4) { st.rir = res.analysis.rir!.round().toDouble().clamp(0, 5); st.rpe = res.analysis.rpe; }
     if (!st.done && res.reps > 0) { await _toggleDone(st); } else { _changed(); }
   }
 
@@ -217,7 +218,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
       ]),
       if (rx != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${rx.sets} × ${rx.repMin}–${rx.repMax} · dejar ${rx.rir} en reserva${rx.kg != null ? ' · ${kgs(rx.kg!)} kg' : ''}\n${rx.reason}', style: T.muted(context, 12))),
       Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
-        SizedBox(width: 34, child: Text('SERIE', style: T.label(context).copyWith(fontSize: 9.5))),
+        SizedBox(width: 34, child: Text('#', style: T.label(context).copyWith(fontSize: 9.5))),
         Expanded(flex: 3, child: Text('ANTERIOR', style: T.label(context).copyWith(fontSize: 9.5))),
         Expanded(flex: 3, child: Text('KG', textAlign: TextAlign.center, style: T.label(context).copyWith(fontSize: 9.5))),
         Expanded(flex: 2, child: Text('REPS', textAlign: TextAlign.center, style: T.label(context).copyWith(fontSize: 9.5))),

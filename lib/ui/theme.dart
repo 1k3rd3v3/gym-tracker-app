@@ -29,7 +29,7 @@ extension PaletteX on BuildContext {
 
 ThemeData buildTheme(Brightness b) {
   final p = b == Brightness.dark ? Palette.darkP : Palette.lightP;
-  final base = ThemeData(brightness: b, useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: p.ink, brightness: b, primary: p.ink, onPrimary: p.onInk, error: p.accent, surface: p.bg));
+  final base = ThemeData(brightness: b, useMaterial3: true, fontFamily: 'Jakarta', colorScheme: ColorScheme.fromSeed(seedColor: p.ink, brightness: b, primary: p.ink, onPrimary: p.onInk, error: p.accent, surface: p.bg));
   return base.copyWith(
     scaffoldBackgroundColor: p.bg,
     extensions: [p],
@@ -49,11 +49,22 @@ ThemeData buildTheme(Brightness b) {
 
 /// Estilos de texto habituales.
 class T {
-  static TextStyle h1(BuildContext c) => TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1, color: c.pal.text, height: 1.1);
+  static TextStyle h1(BuildContext c) => TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1.1, color: c.pal.text, height: 1.08);
   static TextStyle h2(BuildContext c) => TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: c.pal.text);
-  static TextStyle big(BuildContext c, [double s = 30]) => TextStyle(fontSize: s, fontWeight: FontWeight.w800, letterSpacing: -1.1, color: c.pal.text, fontFeatures: const [FontFeature.tabularFigures()], height: 1.05);
-  static TextStyle label(BuildContext c) => TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: c.pal.muted);
+  static TextStyle big(BuildContext c, [double s = 30]) => TextStyle(fontSize: s, fontWeight: FontWeight.w800, letterSpacing: -0.04 * s, color: c.pal.text, fontFeatures: const [FontFeature.tabularFigures()], height: 1.0);
+  static TextStyle label(BuildContext c) => TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.95, color: c.pal.muted);
   static TextStyle body(BuildContext c) => TextStyle(fontSize: 14.5, color: c.pal.text, height: 1.4);
   static TextStyle muted(BuildContext c, [double s = 13]) => TextStyle(fontSize: s, color: c.pal.muted, height: 1.4);
-  static TextStyle b(BuildContext c, [double s = 15]) => TextStyle(fontSize: s, fontWeight: FontWeight.w700, color: c.pal.text);
+  static TextStyle b(BuildContext c, [double s = 15]) => TextStyle(fontSize: s, fontWeight: FontWeight.w700, letterSpacing: -0.01 * s, color: c.pal.text);
+}
+
+/// Número grande con su unidad pequeña y apagada (como «191,9k kg» en la versión anterior).
+class ValueUnit extends StatelessWidget {
+  final String value, unit; final double size; final Color? color;
+  const ValueUnit(this.value, this.unit, {super.key, this.size = 30, this.color});
+  @override
+  Widget build(BuildContext context) => Text.rich(TextSpan(children: [
+    TextSpan(text: value, style: T.big(context, size).copyWith(color: color)),
+    if (unit.isNotEmpty) TextSpan(text: ' $unit', style: TextStyle(fontSize: size * 0.48, fontWeight: FontWeight.w700, letterSpacing: 0, color: context.pal.muted)),
+  ]), maxLines: 1, overflow: TextOverflow.fade, softWrap: false);
 }

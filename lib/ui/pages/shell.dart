@@ -33,18 +33,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final pages = [TodayPage(onTab: select), const PlanPage(), const ProgressPage(), const ProfilePage()];
+    final pages = [TodayPage(onTab: select), const ProgressPage(), const PlanPage(), const ProfilePage()];
     final body = GlassBackground(child: AnimatedSwitcher(duration: const Duration(milliseconds: 260), switchInCurve: Curves.easeOutCubic,
       transitionBuilder: (c, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(a), child: c)),
       child: KeyedSubtree(key: ValueKey(tab), child: pages[tab])));
     if (wide) {
       return Scaffold(body: Row(children: [_Rail(tab: tab, onSelect: select), Expanded(child: body)]));
     }
-    return Scaffold(extendBody: true, body: Stack(children: [Positioned.fill(child: body), Positioned(left: 0, right: 0, bottom: 0, child: _FloatingNav(tab: tab, onSelect: select))]));
+    return Scaffold(extendBody: true, body: Stack(children: [Positioned.fill(child: body), Positioned(left: 0, right: 0, bottom: 0, child: _TabBar(tab: tab, onSelect: select))]));
   }
 }
 
-const _items = [(Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Hoy'), (Icons.calendar_view_week_outlined, Icons.calendar_view_week_rounded, 'Plan'), (Icons.insights_outlined, Icons.insights_rounded, 'Progreso'), (Icons.person_outline_rounded, Icons.person_rounded, 'Perfil')];
+const _items = [(Icons.home_outlined, Icons.home_rounded, 'Hoy'), (Icons.show_chart_rounded, Icons.show_chart_rounded, 'Análisis'), (Icons.track_changes_rounded, Icons.track_changes_rounded, 'Plan'), (Icons.person_outline_rounded, Icons.person_rounded, 'Perfil')];
 
 Future<void> openTraining(BuildContext context) async {
   final s = AppScope.read(context);
@@ -77,29 +77,29 @@ class StartSheet extends StatelessWidget {
   }
 }
 
-class _FloatingNav extends StatelessWidget {
+/// Barra inferior fija de cristal (como la versión anterior): Hoy, Análisis, botón central Entrenar, Plan y Perfil.
+class _TabBar extends StatelessWidget {
   final int tab; final ValueChanged<int> onSelect;
-  const _FloatingNav({required this.tab, required this.onSelect});
+  const _TabBar({required this.tab, required this.onSelect});
   @override
   Widget build(BuildContext context) {
-    final p = context.pal; final s = AppScope.of(context);
+    final p = context.pal; final s = AppScope.of(context); final bottom = MediaQuery.paddingOf(context).bottom;
     Widget item(int i) { final (o, f, l) = _items[i]; final sel = i == tab;
-      return Expanded(child: Press(onTap: () => onSelect(i), semantics: l, child: SizedBox(height: 60, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        AnimatedScale(scale: sel ? 1.08 : 1, duration: const Duration(milliseconds: 180), child: Icon(sel ? f : o, color: sel ? p.text : p.dim, size: 23)),
-        const SizedBox(height: 3), Text(l, style: TextStyle(fontSize: 10.5, fontWeight: sel ? FontWeight.w800 : FontWeight.w600, color: sel ? p.text : p.dim)),
+      return Expanded(child: Press(onTap: () => onSelect(i), semantics: l, scale: 0.92, child: SizedBox(height: 64, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        AnimatedContainer(duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic, width: sel ? 18 : 0, height: 3, margin: const EdgeInsets.only(bottom: 6), decoration: BoxDecoration(color: p.text, borderRadius: BorderRadius.circular(9))),
+        Icon(sel ? f : o, color: sel ? p.text : p.dim, size: 24),
+        const SizedBox(height: 3), Text(l, style: TextStyle(fontSize: 11, fontWeight: sel ? FontWeight.w800 : FontWeight.w600, color: sel ? p.text : p.dim)),
       ])))); }
-    return SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 10), child: DecoratedBox(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(34), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? 0.5 : 0.15), blurRadius: 30, offset: const Offset(0, 12), spreadRadius: -10)]),
-      child: ClipRRect(borderRadius: BorderRadius.circular(34), child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24), child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-        decoration: BoxDecoration(color: p.dark ? const Color(0xB3141416) : const Color(0xCCFFFFFF), borderRadius: BorderRadius.circular(34), border: Border.all(color: p.edge)),
-        child: Row(children: [item(0), item(1),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Press(onTap: () => openTraining(context), semantics: s.active != null ? 'Volver al entreno' : 'Entrenar', child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: 64, height: 56,
-            decoration: BoxDecoration(color: s.active != null ? p.accent : p.ink, borderRadius: BorderRadius.circular(24)),
-            child: Icon(s.active != null ? Icons.timer_rounded : Icons.fitness_center_rounded, color: s.active != null ? Colors.white : p.onInk)))),
-          item(2), item(3)]),
-      )))),
-    ));
+    // El cristal va detrás (recortado) y los botones delante, sin recortar, para que el central sobresalga.
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned.fill(child: ClipRect(child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26), child: DecoratedBox(decoration: BoxDecoration(color: p.dark ? const Color(0xC70B0B0C) : const Color(0xD9F4F4F6), border: Border(top: BorderSide(color: p.edge))))))),
+      Padding(padding: EdgeInsets.only(bottom: bottom, left: 6, right: 6), child: SizedBox(height: 70, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [item(0), item(1),
+        SizedBox(width: 86, child: OverflowBox(maxHeight: 110, alignment: Alignment.bottomCenter, child: Padding(padding: const EdgeInsets.only(bottom: 14), child: Press(onTap: () => openTraining(context), semantics: s.active != null ? 'Volver al entreno' : 'Entrenar', scale: 0.92,
+          child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: 66, height: 66,
+            decoration: BoxDecoration(color: s.active != null ? p.accent : p.ink, borderRadius: BorderRadius.circular(22), border: Border.all(color: p.bg, width: 5), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -8)]),
+            child: Icon(s.active != null ? Icons.timer_rounded : Icons.fitness_center_rounded, size: 26, color: s.active != null ? Colors.white : p.onInk)))))),
+        item(2), item(3)]))),
+    ]);
   }
 }
 
@@ -124,8 +124,8 @@ class PageHeader extends StatelessWidget {
   final String title; final String? sub; final Widget? trailing;
   const PageHeader(this.title, {super.key, this.sub, this.trailing});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 6), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [if (sub != null) Text(sub!, style: T.muted(context, 13.5)), Semantics(header: true, child: Text(title, style: T.h1(context)))])), ?trailing,
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(4, 10, 0, 6), child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Semantics(header: true, child: Text(title, style: T.h1(context))), if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: T.muted(context, 14)))])), ?trailing,
   ]));
 }
 
@@ -135,5 +135,5 @@ class PageBody extends StatelessWidget {
   const PageBody({super.key, required this.children});
   @override
   Widget build(BuildContext context) => SafeArea(bottom: false, child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760),
-    child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 120 + MediaQuery.paddingOf(context).bottom), children: [for (var i = 0; i < children.length; i++) Rise(index: i, child: children[i])]))));
+    child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 110 + MediaQuery.paddingOf(context).bottom), children: [for (var i = 0; i < children.length; i++) Rise(index: i, child: children[i])]))));
 }

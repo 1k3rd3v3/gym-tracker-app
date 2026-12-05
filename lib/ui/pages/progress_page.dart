@@ -25,7 +25,7 @@ class _ProgressPageState extends State<ProgressPage> {
     final s = AppScope.of(context);
     const tabs = ['Resumen', 'Fuerza', 'Cuerpo', 'Historial'];
     return PageBody(children: [
-      const PageHeader('Progreso'),
+      const PageHeader('Análisis'),
       const SizedBox(height: 8),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var i = 0; i < tabs.length; i++) Padding(padding: const EdgeInsets.only(right: 8), child: Pill(tabs[i], selected: tab == i, onTap: () => setState(() => tab = i)))])),
       const SizedBox(height: 4),

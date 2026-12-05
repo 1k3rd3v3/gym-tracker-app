@@ -92,10 +92,10 @@ class MuscleRadar extends StatelessWidget {
       titleTextStyle: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w700), titlePositionPercentageOffset: 0.14,
       getTitle: (i, a) => RadarChartTitle(text: groups[i]),
       dataSets: [
-        RadarDataSet(dataEntries: [for (final _ in groups) const RadarEntry(value: 1)], fillColor: Colors.transparent, borderColor: p.muted.withValues(alpha: 0.5), borderWidth: 1, entryRadius: 0),
+        RadarDataSet(dataEntries: [for (final _ in groups) const RadarEntry(value: 1)], fillColor: Colors.transparent, borderColor: p.muted.withValues(alpha: 0.85), borderWidth: 1.4, entryRadius: 0),
         RadarDataSet(dataEntries: [for (final _ in groups) const RadarEntry(value: 1.6)], fillColor: Colors.transparent, borderColor: Colors.transparent, borderWidth: 0, entryRadius: 0),
         RadarDataSet(dataEntries: [for (final _ in groups) const RadarEntry(value: 0)], fillColor: Colors.transparent, borderColor: Colors.transparent, borderWidth: 0, entryRadius: 0),
-        if (capP != null) RadarDataSet(dataEntries: [for (final v in capP) RadarEntry(value: v)], fillColor: p.ice.withValues(alpha: 0.08), borderColor: p.ice.withValues(alpha: 0.7), borderWidth: 1.5, entryRadius: 0),
+        if (capP != null) RadarDataSet(dataEntries: [for (final v in capP) RadarEntry(value: v)], fillColor: p.ice.withValues(alpha: 0.10), borderColor: p.ice, borderWidth: 2, entryRadius: 0),
         RadarDataSet(dataEntries: [for (final v in cap) RadarEntry(value: v)], fillColor: p.ink.withValues(alpha: 0.22), borderColor: p.ink, borderWidth: 2.5, entryRadius: 3),
       ],
     ), duration: const Duration(milliseconds: 600)));
@@ -158,4 +158,80 @@ class VolumeRangeBar extends StatelessWidget {
       SizedBox(width: 58, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(n1(value, value < 10 ? 1 : 0), style: T.b(context, 13)), Text(zone, style: T.muted(context, 10.5))])),
     ]));
   }
+}
+
+// ── Gráficas compactas (estilo de la versión anterior: sin ejes, de borde a borde) ──
+
+/// Área suave sin ejes que ocupa todo el ancho de la tarjeta.
+class MiniArea extends StatelessWidget {
+  final List<double> values; final double height; final double? goal;
+  const MiniArea({super.key, required this.values, this.height = 90, this.goal});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    if (values.length < 2) return SizedBox(height: height);
+    final all = [...values, ?goal]; final lo = all.reduce(math.min), hi = all.reduce(math.max); final pad = (hi - lo).abs() < 1e-9 ? 1.0 : (hi - lo) * 0.18;
+    return SizedBox(height: height, child: LineChart(LineChartData(
+      minX: 0, maxX: values.length - 1.0, minY: goal == null && lo >= 0 ? math.max(0, lo - pad * 2.5) : lo - pad, maxY: hi + pad,
+      gridData: const FlGridData(show: false), borderData: FlBorderData(show: false), titlesData: const FlTitlesData(show: false),
+      lineTouchData: const LineTouchData(enabled: false),
+      extraLinesData: goal == null ? null : ExtraLinesData(horizontalLines: [HorizontalLine(y: goal!, color: p.muted.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [4, 4])]),
+      lineBarsData: [LineChartBarData(spots: [for (var i = 0; i < values.length; i++) FlSpot(i.toDouble(), values[i])], isCurved: true, curveSmoothness: 0.35, preventCurveOverShooting: true, color: p.ink, barWidth: 2.6,
+        dotData: FlDotData(show: true, checkToShowDot: (s, d) => s.x == values.length - 1, getDotPainter: (s, a, b, i) => FlDotCirclePainter(radius: 4.5, color: p.bg, strokeWidth: 3, strokeColor: p.accent)),
+        belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.ink.withValues(alpha: 0.22), p.ink.withValues(alpha: 0.0)])))],
+    ), duration: const Duration(milliseconds: 600)));
+  }
+}
+
+/// Barras por día con el valor encima (como «Esta semana» de la versión anterior).
+class DayBars extends StatelessWidget {
+  final List<double> values; final List<String> labels; final int? highlight; final double height;
+  const DayBars({super.key, required this.values, required this.labels, this.highlight, this.height = 104});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal; final maxV = values.fold(0.0, math.max);
+    return SizedBox(height: height, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [for (var i = 0; i < values.length; i++) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+      if (values[i] > 0) Text('${values[i].round()}', maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: i == highlight ? p.text : p.muted)),
+      const SizedBox(height: 4),
+      TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: maxV <= 0 ? 0 : values[i] / maxV), duration: Duration(milliseconds: 500 + 40 * i), curve: Curves.easeOutCubic,
+        builder: (c, f, _) => Container(height: values[i] <= 0 ? 4 : math.max(6, f * (height - 42)), decoration: BoxDecoration(color: values[i] <= 0 ? p.track : i == highlight ? p.ink : p.ink.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(values[i] <= 0 ? 3 : 10)))),
+      const SizedBox(height: 6),
+      Text(labels[i], style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: i == highlight ? p.text : p.dim)),
+    ])))]));
+  }
+}
+
+/// Anillo de progreso con el porcentaje en el centro.
+class Donut extends StatelessWidget {
+  final double value; final double size; final String? label;
+  const Donut(this.value, {super.key, this.size = 64, this.label});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)), duration: const Duration(milliseconds: 800), curve: Curves.easeOutCubic,
+      builder: (c, v, _) => SizedBox(width: size, height: size, child: CustomPaint(painter: _DonutPainter(v, p.ink, p.track), child: Center(child: Text(label ?? '${(value * 100).round()}%', style: TextStyle(fontSize: size * 0.2, fontWeight: FontWeight.w800, color: p.text))))));
+  }
+}
+class _DonutPainter extends CustomPainter {
+  final double v; final Color ink, track;
+  _DonutPainter(this.v, this.ink, this.track);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width * 0.11; final r = Rect.fromLTWH(w / 2, w / 2, s.width - w, s.height - w);
+    canvas.drawArc(r, 0, math.pi * 2, false, Paint()..color = track..style = PaintingStyle.stroke..strokeWidth = w);
+    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * v, false, Paint()..color = ink..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round);
+  }
+  @override
+  bool shouldRepaint(covariant _DonutPainter o) => o.v != v || o.ink != ink;
+}
+
+/// Cabecera de tarjeta: icono + título en mayúsculas pequeñas, subtítulo y acción opcional (como la versión anterior).
+class CardHead extends StatelessWidget {
+  final IconData icon; final String title; final String? sub; final Widget? trailing;
+  const CardHead(this.icon, this.title, {super.key, this.sub, this.trailing});
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [Icon(icon, size: 15, color: context.pal.muted), const SizedBox(width: 7), Expanded(child: Text(title.toUpperCase(), style: T.label(context))), ?trailing]),
+    if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: T.muted(context, 12.5))),
+  ]);
 }
