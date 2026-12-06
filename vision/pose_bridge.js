@@ -20,7 +20,7 @@
         const d = e.data || {};
         if (d.type === 'ready') { clearTimeout(to); resolve('worker-' + d.delegate); }
         else if (d.type === 'error') { clearTimeout(to); reject(new Error(d.error)); }
-        else if (d.type === 'result') { busy = false; if (cb && running) cb(pack(d.landmarks), d.ts / 1000, d.ms || 0); }
+        else if (d.type === 'result') { busy = false; if (cb && running) cb(pack(d.landmarks), d.ts / 1000, d.ms || 0, d.extra || null); }
       };
       worker.onerror = (e) => { clearTimeout(to); reject(new Error(e.message || 'worker')); };
       worker.postMessage({ type: 'init', base, q });
@@ -33,7 +33,7 @@
       if (!busy && video && video.readyState >= 2 && video.videoWidth > 0) {
         const ts = performance.now() - t0;
         if (worker) { busy = true; const bmp = await createImageBitmap(video); worker.postMessage({ type: 'frame', bitmap: bmp, ts }, [bmp]); }
-        else if (main) { const s = performance.now(); const r = main.detectForVideo(video, ts); if (cb) cb(pack(r.landmarks && r.landmarks[0]), ts / 1000, performance.now() - s); }
+        else if (main) { const s = performance.now(); const r = main.detectForVideo(video, ts); if (cb) cb(pack(r.landmarks && r.landmarks[0]), ts / 1000, performance.now() - s, null); }
       }
     } catch (e) { busy = false; }
     next();

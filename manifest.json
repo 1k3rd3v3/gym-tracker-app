@@ -1,11 +1,11 @@
 {
-  "name": "Gym Tracker",
-  "short_name": "Gym Tracker",
+  "name": "TechLift",
+  "short_name": "TechLift",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#060607",
   "theme_color": "#060607",
-  "description": "Gym Tracker: hipertrofia con mancuernas, ciencia y visión artificial",
+  "description": "TechLift: entrena con ciencia y visión artificial",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [
