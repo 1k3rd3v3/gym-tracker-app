@@ -130,7 +130,7 @@ class _RackState extends State<Rack> {
         AnimatedContainer(duration: const Duration(milliseconds: 180), width: sel ? 14 : 10, height: h, decoration: BoxDecoration(color: sel ? p.ink : inRange ? p.muted.withValues(alpha: 0.45) : p.track, borderRadius: BorderRadius.circular(4))),
         Container(width: 3, height: 6, color: sel ? p.ink : p.track),
         const SizedBox(height: 4),
-        Text(kgs(v), style: TextStyle(fontSize: 10.5, fontWeight: sel ? FontWeight.w800 : FontWeight.w600, color: sel ? p.text : p.dim)),
+        Text(kgs(v), style: TextStyle(fontSize: 10.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w600, color: sel ? p.text : p.dim)),
       ]));
     }));
   }
@@ -154,7 +154,7 @@ class IncrementPicker extends StatelessWidget {
             for (var i = 0; i < 4; i++) Container(width: 9, height: 12 + i * 6.0 * (inc / 2.5).clamp(0.4, 2), decoration: BoxDecoration(color: (sel ? p.onInk : p.text).withValues(alpha: 0.45 + i * 0.15), borderRadius: BorderRadius.circular(3))),
           ])),
           const SizedBox(height: 6),
-          Text('+${kgs(inc)} kg', style: TextStyle(fontWeight: FontWeight.w800, color: sel ? p.onInk : p.text)),
+          Text('+${kgs(inc)} kg', style: TextStyle(fontWeight: FontWeight.w700, color: sel ? p.onInk : p.text)),
           Text(steps.map(kgs).join(' · '), maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: TextStyle(fontSize: 10.5, color: (sel ? p.onInk : p.muted).withValues(alpha: 0.85))),
         ]),
       ));

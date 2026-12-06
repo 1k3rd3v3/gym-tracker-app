@@ -6,9 +6,7 @@ import '../../data/models.dart';
 import '../../science/training.dart';
 import '../../state/app_state.dart';
 import '../../science/progress.dart';
-import '../widgets/body_map.dart';
 import '../widgets/tracking.dart';
-import 'library_page.dart';
 import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
@@ -43,12 +41,6 @@ class _ProgressPageState extends State<ProgressPage> {
     final weeks = loadWeeks(s.workouts, n: 8);
     final m4 = muscleSets(flat, addDays(hoy, -27), hoy);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionTitle('Mapa muscular', trailing: Text('últimos 7 días', style: T.muted(context, 12))),
-      Glass(child: Column(children: [
-        BodyMap(heat: muscleHeat(flat, p.level), height: 230, onTap: (m) => Navigator.push(context, MaterialPageRoute(builder: (_) => ExerciseLibraryPage(initialGroup: m)))),
-        const SizedBox(height: 6),
-        Text('Toca un músculo para ver sus mejores ejercicios.', style: T.muted(context, 12)),
-      ])),
       SectionTitle('Equilibrio muscular', trailing: Text('últimas 4 semanas', style: T.muted(context, 12))),
       Glass(child: Column(children: [
         MuscleRadar(groups: radarGroups, done: [for (final g in radarGroups) rad[g]!], planned: [for (final g in radarGroups) planned[g]! / target]),
@@ -78,7 +70,7 @@ class _ProgressPageState extends State<ProgressPage> {
       SectionTitle('Objetivo de press'),
       Glass(hero: true, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(bench.current == null ? '—' : '${bench.current!.round()}', style: const TextStyle(color: Colors.white, fontSize: 52, fontWeight: FontWeight.w800, letterSpacing: -2, height: 1)),
+          Text(bench.current == null ? '—' : '${bench.current!.round()}', style: const TextStyle(color: Colors.white, fontSize: 52, fontWeight: FontWeight.w700, letterSpacing: -2, height: 1)),
           Padding(padding: const EdgeInsets.only(bottom: 6, left: 6), child: Text('/ ${(bench.goal ?? 100).round()} kg en barra', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700))),
         ]),
         const SizedBox(height: 10),

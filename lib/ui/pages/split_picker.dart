@@ -43,7 +43,7 @@ class _SplitCardState extends State<SplitCard> {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(t.name, style: T.b(context, 16.5)), const SizedBox(height: 3), Text(t.short, style: T.muted(context)),
         ])),
-        if (widget.recommended) Container(margin: const EdgeInsets.only(left: 8), padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: p.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(99)), child: Text('Para ti', style: TextStyle(color: p.accent, fontWeight: FontWeight.w800, fontSize: 12))),
+        if (widget.recommended) Container(margin: const EdgeInsets.only(left: 8), padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: p.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(99)), child: Text('Para ti', style: TextStyle(color: p.accent, fontWeight: FontWeight.w700, fontSize: 12))),
       ]),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [Pill(t.daysLabel, icon: Icons.calendar_today_rounded), Pill(t.freq, icon: Icons.repeat_rounded), Pill(t.sessionMin, icon: Icons.timer_outlined)]),

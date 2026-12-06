@@ -31,7 +31,7 @@ class StreakCard extends StatelessWidget {
           return Expanded(child: Column(children: [
             AnimatedContainer(duration: const Duration(milliseconds: 300), width: 22, height: 22, decoration: BoxDecoration(shape: BoxShape.circle, color: did ? pal.ink : Colors.transparent, border: Border.all(color: did ? pal.ink : planned ? pal.muted : pal.track, width: isToday ? 2 : 1.2)),
               child: did ? Icon(Icons.check_rounded, size: 14, color: pal.onInk) : null),
-            const SizedBox(height: 4), Text(const ['L', 'M', 'X', 'J', 'V', 'S', 'D'][i], style: TextStyle(fontSize: 10.5, fontWeight: isToday ? FontWeight.w800 : FontWeight.w600, color: isToday ? pal.text : pal.dim)),
+            const SizedBox(height: 4), Text(const ['L', 'M', 'X', 'J', 'V', 'S', 'D'][i], style: TextStyle(fontSize: 10.5, fontWeight: isToday ? FontWeight.w700 : FontWeight.w600, color: isToday ? pal.text : pal.dim)),
           ]));
         }()]),
       ])),
@@ -76,7 +76,7 @@ class Medal extends StatelessWidget {
     return SizedBox(width: size, height: size, child: Stack(alignment: Alignment.center, children: [
       SizedBox(width: size, height: size, child: CircularProgressIndicator(value: a.progress, strokeWidth: 3.5, backgroundColor: p.track, color: a.done ? p.accent : p.muted)),
       Container(width: size - 14, height: size - 14, decoration: BoxDecoration(shape: BoxShape.circle, color: a.done ? p.ink : p.track),
-        child: Center(child: isNum ? Text(a.icon, style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * 0.24, color: a.done ? p.onInk : p.dim)) : Icon(achIcon(a.icon), size: size * 0.36, color: a.done ? p.onInk : p.dim))),
+        child: Center(child: isNum ? Text(a.icon, style: TextStyle(fontWeight: FontWeight.w700, fontSize: size * 0.24, color: a.done ? p.onInk : p.dim)) : Icon(achIcon(a.icon), size: size * 0.36, color: a.done ? p.onInk : p.dim))),
     ]));
   }
 }
@@ -109,7 +109,9 @@ class AchievementsPage extends StatelessWidget {
 
 /// Lista de tarjetas de Hoy que puedes reordenar, mostrar u ocultar.
 const todayWidgetNames = {'racha': 'Racha y objetivo semanal', 'mapa': 'Mapa muscular de la semana', 'diario': '¿Cómo estás hoy?', 'para_ti': 'Recomendaciones', 'constancia': 'Constancia (30 días)', 'volumen': 'Volumen', 'semana': 'Repeticiones de la semana', 'progreso': 'Press y peso'};
-const defaultTodayWidgets = ['racha', 'diario', 'mapa', 'para_ti', 'constancia', 'volumen', 'semana', 'progreso'];
+const defaultTodayWidgets = ['racha', 'diario', 'para_ti', 'mapa', 'volumen', 'progreso', 'constancia', 'semana'];
+/// Por defecto, Hoy enseña solo lo esencial; el resto se activa en «Personalizar Hoy».
+const defaultTodayHidden = {'constancia', 'semana'};
 
 class TodayWidgetsSheet extends StatefulWidget {
   final List<String> order; final Set<String> hidden; final void Function(List<String> order, Set<String> hidden) onSave;

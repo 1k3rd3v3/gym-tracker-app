@@ -41,7 +41,7 @@ class PlanPage extends StatelessWidget {
       Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [for (var w = 1; w <= meso.length; w++) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Column(children: [
           AnimatedContainer(duration: const Duration(milliseconds: 300), height: w == meso.length ? 22 : 30 + 10.0 * w, decoration: BoxDecoration(color: w == meso.week ? (w == meso.length ? pal.ice : pal.ink) : w < meso.week ? pal.muted.withValues(alpha: 0.5) : pal.track, borderRadius: BorderRadius.circular(8))),
-          const SizedBox(height: 6), Text(w == meso.length ? 'Desc.' : 'S$w', style: TextStyle(fontSize: 11.5, fontWeight: w == meso.week ? FontWeight.w800 : FontWeight.w600, color: w == meso.week ? pal.text : pal.dim)),
+          const SizedBox(height: 6), Text(w == meso.length ? 'Desc.' : 'S$w', style: TextStyle(fontSize: 11.5, fontWeight: w == meso.week ? FontWeight.w700 : FontWeight.w600, color: w == meso.week ? pal.text : pal.dim)),
         ])))]),
         const SizedBox(height: 12),
         Text(meso.label, style: T.b(context)), const SizedBox(height: 2), Text(meso.detail, style: T.muted(context)),

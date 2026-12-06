@@ -21,7 +21,7 @@ import 'set_result_page.dart';
 
 class CameraSetResult { final int reps; final SetAnalysis analysis; const CameraSetResult(this.reps, this.analysis); }
 
-const phaseColors = {Phase.con: Color(0xFFFF453A), Phase.ecc: Color(0xFF64D2FF), Phase.pause: Color(0xFFFFFFFF), Phase.rest: Color(0xB3FFFFFF)};
+const phaseColors = {Phase.con: Color(0xFFFFFFFF), Phase.ecc: Color(0xFFB4B4BA), Phase.pause: Color(0xFFE6E6E8), Phase.rest: Color(0x99FFFFFF)};
 const phaseNames = {Phase.con: 'Concéntrica', Phase.ecc: 'Excéntrica', Phase.pause: 'Pausa', Phase.rest: 'Reposo'};
 
 class CameraSetPage extends StatefulWidget {
@@ -140,7 +140,7 @@ class _CameraSetPageState extends State<CameraSetPage> {
     _round(Icons.close_rounded, 'Cerrar', () => Navigator.of(context).pop()),
     const SizedBox(width: 12),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(widget.exercise, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+      Text(widget.exercise, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
       Text('${_kg(widget.kg)} · objetivo ${widget.targetReps} reps${demo ? ' · DEMO' : ''}', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13)),
     ])),
     _round(voiceOn ? Icons.volume_up_rounded : Icons.volume_off_rounded, voiceOn ? 'Silenciar voz' : 'Activar voz', () { setState(() => voiceOn = !voiceOn); coach.enabled = voiceOn; if (!voiceOn) coach.stop(); }),
@@ -150,48 +150,48 @@ class _CameraSetPageState extends State<CameraSetPage> {
   Widget _statusChip(RepEngine e) {
     final (txt, col, icon) = switch (e.state) {
       EngineState.searching => ('Buscando tu cuerpo', Colors.white, Icons.person_search_rounded),
-      EngineState.placing => ('Colócate', const Color(0xFFFFD60A), Icons.open_with_rounded),
-      EngineState.calibrating => ('Quieto un segundo', const Color(0xFF64D2FF), Icons.timer_outlined),
-      EngineState.counting => ('Contando', const Color(0xFF30D158), Icons.fiber_manual_record_rounded),
+      EngineState.placing => ('Colócate', Colors.white, Icons.open_with_rounded),
+      EngineState.calibrating => ('Quieto un segundo', Colors.white, Icons.timer_outlined),
+      EngineState.counting => ('Contando', Colors.white, Icons.fiber_manual_record_rounded),
     };
     return Padding(padding: const EdgeInsets.only(top: 6), child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(99), border: Border.all(color: col.withValues(alpha: 0.5))),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 16, color: col), const SizedBox(width: 8), Text(txt, style: TextStyle(color: col, fontWeight: FontWeight.w800, fontSize: 13.5))])));
+      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 16, color: col), const SizedBox(width: 8), Text(txt, style: TextStyle(color: col, fontWeight: FontWeight.w700, fontSize: 13.5))])));
   }
 
   /// Las cuatro pruebas de verificación y la certeza: postura, equipo, lugar y movimiento.
   Widget _checks(Verifier v) {
     Widget chip(String l, Check c) {
-      final (ic, col) = switch (c) { Check.ok => (Icons.check_circle_rounded, const Color(0xFF30D158)), Check.fail => (Icons.cancel_rounded, const Color(0xFFFF453A)), _ => (Icons.more_horiz_rounded, Colors.white54) };
+      final (ic, col) = switch (c) { Check.ok => (Icons.check_circle_rounded, Colors.white), Check.fail => (Icons.cancel_outlined, Colors.white), _ => (Icons.more_horiz_rounded, Colors.white54) };
       return Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(ic, size: 14, color: col), const SizedBox(width: 3), Text(l, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700))]));
     }
     return Padding(padding: const EdgeInsets.only(top: 8), child: GestureDetector(onTap: () => _explain(v), child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(99)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [chip('Postura', v.posture), chip('Equipo', v.equipment), chip('Lugar', v.place), chip('Movimiento', v.movement),
-        const SizedBox(width: 6), Text('${v.certainty} %', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5))]))));
+        const SizedBox(width: 6), Text('${v.certainty} %', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5))]))));
   }
   void _explain(Verifier v) => showModalBottomSheet(context: context, builder: (c) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text('Certeza ${v.certainty} %', style: T.h2(c)), const SizedBox(height: 6),
     Text('Solo cuento cuando las pruebas coinciden con el ejercicio. Si una lo contradice claramente, pauso y te digo por qué.', style: T.muted(c)), const SizedBox(height: 12),
     for (final (t, ch, note) in [('Postura', v.posture, 'Orientación del cuerpo y apoyo para «${v.ex.name}».'), ('Equipo', v.equipment, v.equipmentNote), ('Lugar', v.place, v.placeNote.isEmpty ? 'Comparando el fondo con tu puesto…' : v.placeNote), ('Movimiento', v.movement, 'Articulación, recorrido, partes que deben quedarse quietas y forma de tus primeras reps.')])
-      ListTile(contentPadding: EdgeInsets.zero, leading: Icon(ch == Check.ok ? Icons.check_circle_rounded : ch == Check.fail ? Icons.cancel_rounded : Icons.pending_rounded, color: ch == Check.ok ? const Color(0xFF30D158) : ch == Check.fail ? c.pal.accent : c.pal.muted), title: Text(t, style: T.b(c)), subtitle: Text(note)),
+      ListTile(contentPadding: EdgeInsets.zero, leading: Icon(ch == Check.ok ? Icons.check_circle_rounded : ch == Check.fail ? Icons.cancel_rounded : Icons.pending_rounded, color: ch == Check.ok ? c.pal.text : c.pal.muted), title: Text(t, style: T.b(c)), subtitle: Text(note)),
   ]))));
 
   Widget _counter(RepEngine e) {
     final n = e.reps.length; final col = phaseColors[e.phase]!;
     return Semantics(liveRegion: true, label: '$n repeticiones', child: Column(mainAxisSize: MainAxisSize.min, children: [
       AnimatedSwitcher(duration: const Duration(milliseconds: 220), transitionBuilder: (c, a) => ScaleTransition(scale: Tween(begin: 1.35, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), child: FadeTransition(opacity: a, child: c)),
-        child: Text('$n', key: ValueKey(n), style: const TextStyle(color: Colors.white, fontSize: 96, fontWeight: FontWeight.w800, letterSpacing: -6, height: 1, shadows: [Shadow(color: Color(0x99000000), blurRadius: 24)]))),
+        child: Text('$n', key: ValueKey(n), style: const TextStyle(color: Colors.white, fontSize: 96, fontWeight: FontWeight.w700, letterSpacing: -6, height: 1, shadows: [Shadow(color: Color(0x99000000), blurRadius: 24)]))),
       const SizedBox(height: 4),
-      AnimatedDefaultTextStyle(duration: const Duration(milliseconds: 150), style: TextStyle(color: e.counting ? col : Colors.white70, fontWeight: FontWeight.w800, fontSize: 18, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 12)]),
+      AnimatedDefaultTextStyle(duration: const Duration(milliseconds: 150), style: TextStyle(color: e.counting ? col : Colors.white70, fontWeight: FontWeight.w700, fontSize: 18, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 12)]),
         child: Text(e.counting ? (e.phase == Phase.rest ? (n == 0 ? 'Empieza cuando quieras' : 'de ${widget.targetReps}') : phaseNames[e.phase]!) : e.message, textAlign: TextAlign.center)),
       if (cue != null && e.counting) Padding(padding: const EdgeInsets.only(top: 10), child: Pill(cue!, accent: true)),
     ]));
   }
 
   Widget _rejectToast(String why) => Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6), child: Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), decoration: BoxDecoration(color: const Color(0xE61C1C1E), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x66FFD60A))),
-    child: Row(children: [const Icon(Icons.block_rounded, color: Color(0xFFFFD60A), size: 20), const SizedBox(width: 10), Expanded(child: Text('No cuenta · $why', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)))])));
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), decoration: BoxDecoration(color: const Color(0xE61C1C1E), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x33FFFFFF))),
+    child: Row(children: [const Icon(Icons.block_rounded, color: Colors.white, size: 20), const SizedBox(width: 10), Expanded(child: Text('No cuenta · $why', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)))])));
 
   Widget _romBar(RepEngine e, Palette p) => Semantics(label: 'Recorrido ${(e.progress * 100).round()} %', child: Container(width: 10, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(99)),
     child: Align(alignment: Alignment.bottomCenter, child: AnimatedFractionallySizedBox(duration: const Duration(milliseconds: 90), heightFactor: e.progress.clamp(0.0, 1.0), widthFactor: 1, child: DecoratedBox(decoration: BoxDecoration(color: phaseColors[e.phase], borderRadius: BorderRadius.circular(99)))))));
@@ -199,7 +199,7 @@ class _CameraSetPageState extends State<CameraSetPage> {
   Widget _loading() => const Glass(blur: false, child: Row(children: [SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)), SizedBox(width: 14), Expanded(child: Text('Abriendo la cámara y el modelo de pose…', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))]));
 
   Widget _errorCard(BuildContext context) => Glass(blur: false, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const Row(children: [Icon(Icons.videocam_off_rounded, color: Colors.white), SizedBox(width: 10), Text('Cámara no disponible', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17))]),
+    const Row(children: [Icon(Icons.videocam_off_rounded, color: Colors.white), SizedBox(width: 10), Text('Cámara no disponible', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17))]),
     const SizedBox(height: 8), Text(error!, style: const TextStyle(color: Colors.white70, height: 1.4)),
     const SizedBox(height: 14),
     Wrap(spacing: 10, runSpacing: 10, children: [
@@ -216,7 +216,7 @@ class _CameraSetPageState extends State<CameraSetPage> {
       if (!e.counting) Glass(blur: false, padding: const EdgeInsets.all(14), child: Row(children: [
         const Icon(Icons.phone_android_rounded, color: Colors.white, size: 26), const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(e.state == EngineState.calibrating ? 'Quieto en la posición inicial' : 'Cómo colocar el móvil', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+          Text(e.state == EngineState.calibrating ? 'Quieto en la posición inicial' : 'Cómo colocar el móvil', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3), Text(e.state == EngineState.calibrating ? 'Empezaré a contar en cuanto te quedes quieto un segundo.' : e.m.placement, style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.35)),
         ])),
       ])),
@@ -231,7 +231,7 @@ class _CameraSetPageState extends State<CameraSetPage> {
   }
 
   Widget _stat(String l, String v) => Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 4), padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(16)),
-    child: Column(children: [Text(l.toUpperCase(), style: const TextStyle(color: Colors.white60, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.8)), const SizedBox(height: 2), Text(v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16))])));
+    child: Column(children: [Text(l.toUpperCase(), style: const TextStyle(color: Colors.white60, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.8)), const SizedBox(height: 2), Text(v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))])));
 }
 
 String _kg(double kg) => kg <= 0 ? 'sin peso' : '${kg == kg.roundToDouble() ? kg.toInt() : kg.toString().replaceAll('.', ',')} kg';

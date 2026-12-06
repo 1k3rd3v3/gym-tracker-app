@@ -1,7 +1,7 @@
 # TechLift
 
 El gym tracker con ciencia y visión artificial, para **Android, iPhone, Windows, macOS, Linux y web** (Flutter).
-Planifica y registra como Hevy, sigue tu progreso con rachas, logros y mapa muscular, y deja que la cámara cuente
+Planifica y registra como Hevy, sigue tu progreso con rachas, logros y volumen por músculo, y deja que la cámara cuente
 **solo** las repeticiones reales tras verificar el sitio, el equipo y el movimiento.
 
 **Pruébalo:** [1k3rd3v3.github.io/gym-tracker-app](https://1k3rd3v3.github.io/gym-tracker-app/) (en iPhone: Safari → Compartir → Añadir a pantalla de inicio).
@@ -20,13 +20,15 @@ y la baja fatiga mejoran la relación estímulo/fatiga, por eso puntúan alto. D
 ejercicio disponible con tu equipo**. Cargas por Kalman y tabla RIR, redondeadas a lo que puedes cargar (mancuernas, barra
 con discos, pila de la máquina, polea, kettlebells, lastre), mesociclos con descarga y volumen fraccional por músculo.
 
-**Entreno como Hevy.** Rutinas (crear, editar, duplicar, reordenar, borrar), superseries, notas por ejercicio, tipos de
-serie (C calentamiento, D descendente, F al fallo), columna «anterior», descanso automático (sin descanso antes de una
-descendente ni dentro de una superserie), récords al momento, calculadora de discos, historial editable.
+**Entreno como Hevy.** Duración, volumen y series en vivo; barra de «entreno en curso» al minimizar; kilos y reps
+editables en la propia tabla (toca «anterior» para copiarlo, mantén pulsado el peso para el selector con discos); rutinas
+(crear, editar, duplicar, reordenar, borrar), superseries, notas, tipos de serie (C, D, F), descanso automático con cuenta
+atrás sonora, récords al momento, resumen al terminar e historial editable. Modo **Simple** (lo esencial) o **Pro**
+(1RM, RIR y el porqué de cada carga). Sonidos suaves sintetizados ([`tool/gen_sounds.py`](tool/gen_sounds.py)).
 
 **Seguimiento.** Racha de semanas y de días sin fallar, objetivo semanal, 19 logros con medallas, calendario de calor,
-mapa muscular de la semana (frente y espalda), radar, volumen, sRPE, fuerza por ejercicio, objetivo de press y peso.
-La pantalla Hoy se puede **personalizar** (ordenar y ocultar tarjetas).
+series semanales por músculo con su rango óptimo, radar, volumen, sRPE, fuerza por ejercicio, objetivo de press y peso.
+La pantalla Hoy se puede **personalizar** (ordenar y ocultar tarjetas). Diseño monocromo plano, sin cristal.
 
 **Visión artificial v3.** Antes de contar, cuatro pruebas independientes:
 1. **Postura** del cuerpo y apoyo (tumbado, sentado, de pie, inclinado…), vista de frente o de lado.

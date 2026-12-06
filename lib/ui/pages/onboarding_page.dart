@@ -155,7 +155,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     const names = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
     return _page('Días y división', 'Marca los días que puedes entrenar y elige cómo repartir los músculos. Te recomiendo una, pero tú decides.', [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (var d = 1; d <= 7; d++) Press(onTap: () => setState(() { if (p.days.contains(d)) { if (p.days.length > 1) p.days.remove(d); } else { p.days.add(d); p.days.sort(); } split = recommendedSplit(p.level, p.days.length); }), semantics: names[d - 1],
-        child: AnimatedContainer(duration: const Duration(milliseconds: 160), width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: p.days.contains(d) ? context.pal.ink : context.pal.track), child: Text(names[d - 1], style: TextStyle(fontWeight: FontWeight.w800, color: p.days.contains(d) ? context.pal.onInk : context.pal.text))))]),
+        child: AnimatedContainer(duration: const Duration(milliseconds: 160), width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: p.days.contains(d) ? context.pal.ink : context.pal.track), child: Text(names[d - 1], style: TextStyle(fontWeight: FontWeight.w700, color: p.days.contains(d) ? context.pal.onInk : context.pal.text))))]),
       const SizedBox(height: 8),
       Text('${p.days.length} días por semana', style: T.muted(context)),
       const SizedBox(height: 16),
@@ -168,7 +168,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return _page('Tu plan', '${t.name}. Las cargas se calculan en cada entreno con tus resultados.', [
       Glass(hero: true, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('NIVEL ${p.level.label.toUpperCase()}', style: T.label(context).copyWith(color: Colors.white70)), const SizedBox(height: 6),
-        Text('${rs.length} rutinas · bloques de ${rx.deloadEvery} semanas con descarga', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+        Text('${rs.length} rutinas · bloques de ${rx.deloadEvery} semanas con descarga', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
         const SizedBox(height: 8), Text(rx.why, style: const TextStyle(color: Colors.white70, height: 1.4)),
       ])),
       const SizedBox(height: 12),

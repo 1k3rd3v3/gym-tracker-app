@@ -9,7 +9,8 @@ import '../data/repo.dart';
 import '../science/splits.dart';
 import '../science/training.dart';
 import '../sync/github_sync.dart';
-import '../ui/widgets/tracking.dart' show defaultTodayWidgets;
+import '../ui/sound.dart';
+import '../ui/widgets/tracking.dart' show defaultTodayWidgets, defaultTodayHidden;
 
 class AppState extends ChangeNotifier {
   final Repo repo;
@@ -23,7 +24,10 @@ class AppState extends ChangeNotifier {
   Workout? active;
   bool unlocked = false;
   String? mesoStart;
-  List<String> todayOrder = [...defaultTodayWidgets]; Set<String> todayHidden = {};
+  List<String> todayOrder = [...defaultTodayWidgets]; Set<String> todayHidden = {...defaultTodayHidden};
+  bool sounds = true; bool? proMode;
+  /// Modo Pro: más datos técnicos (1RM, razonamiento de la carga, RIR); el modo Simple deja lo esencial.
+  bool get pro => proMode ?? ((profile?.level.index ?? 1) > 0);
   List<SetObs> _flat = [];
   List<SetObs> get flat => _flat;
 
@@ -42,6 +46,8 @@ class AppState extends ChangeNotifier {
     checkins = await repo.checkins();
     active = workouts.where((w) => w.status == 'active').firstOrNull;
     mesoStart = await repo.kv('meso_start');
+    sounds = (await repo.kv('sounds')) != '0'; Sound.enabled = sounds;
+    final pm = await repo.kv('pro_mode'); proMode = pm == null ? null : pm == '1';
     final tw = await repo.kv('today_widgets');
     if (tw != null) { final j = jsonDecode(tw) as Map<String, dynamic>; final o = (j['order'] as List).cast<String>(); todayOrder = [...o.where(defaultTodayWidgets.contains), ...defaultTodayWidgets.where((x) => !o.contains(x))]; todayHidden = (j['hidden'] as List).cast<String>().toSet(); }
     unlocked = profile?.pinHash == null;
@@ -105,6 +111,8 @@ class AppState extends ChangeNotifier {
   bool tryUnlock(String pin) { final p = profile; if (p?.pinHash == null) return unlocked = true; final ok = _hash(pin, p!.pinSalt!) == p.pinHash; if (ok) { unlocked = true; notifyListeners(); } return ok; }
   void lock() { if (profile?.pinHash != null) { unlocked = false; notifyListeners(); } }
 
+  Future<void> setSounds(bool v) async { sounds = v; Sound.enabled = v; notifyListeners(); await repo.setKv('sounds', v ? '1' : '0'); }
+  Future<void> setPro(bool v) async { proMode = v; notifyListeners(); await repo.setKv('pro_mode', v ? '1' : '0'); }
   Future<void> setTodayWidgets(List<String> order, Set<String> hidden) async { todayOrder = order; todayHidden = hidden; notifyListeners(); await repo.setKv('today_widgets', jsonEncode({'order': order, 'hidden': hidden.toList()})); }
 
   // ── Ejercicios propios ──

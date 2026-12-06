@@ -1,39 +1,17 @@
 // Componentes de cristal: fondo con luces, tarjeta de cristal, pastillas, respuesta al pulsar y título discontinuo.
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 
-/// Fondo con orbes de luz difuminados que se mueven muy despacio (lo que hace que el cristal «se note»).
-class GlassBackground extends StatefulWidget {
+/// Fondo liso con un degradado vertical casi imperceptible (sin luces ni desenfoques).
+class GlassBackground extends StatelessWidget {
   final Widget child;
   const GlassBackground({super.key, required this.child});
   @override
-  State<GlassBackground> createState() => _GlassBackgroundState();
-}
-
-class _GlassBackgroundState extends State<GlassBackground> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat(reverse: true);
-  @override
-  void dispose() { _c.dispose(); super.dispose(); }
-  @override
   Widget build(BuildContext context) {
-    final p = context.pal; final reduce = MediaQuery.of(context).disableAnimations;
-    if (reduce) _c.stop();
-    Widget orb(Color c, double size) => ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 70, sigmaY: 70), child: Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)]))));
-    return Stack(children: [
-      Positioned.fill(child: ColoredBox(color: p.bg)),
-      Positioned.fill(child: AnimatedBuilder(animation: _c, builder: (context, _) {
-        final t = Curves.easeInOut.transform(_c.value); final s = MediaQuery.of(context).size; final m = math.max(s.width, s.height);
-        return Stack(children: [
-          Positioned(left: -0.25 * m + 0.06 * m * t, top: -0.25 * m + 0.05 * m * t, child: orb(p.orb1, 0.75 * m)),
-          Positioned(right: -0.3 * m + 0.05 * m * t, bottom: -0.3 * m - 0.04 * m * t, child: orb(p.orb3, 0.7 * m)),
-          Positioned(right: -0.1 * m - 0.04 * m * t, top: 0.15 * s.height, child: orb(p.orb2, 0.5 * m)),
-        ]);
-      })),
-      Positioned.fill(child: widget.child),
-    ]);
+    final p = context.pal;
+    return DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(p.bg, p.dark ? Colors.white : Colors.black, p.dark ? 0.025 : 0.01)!, p.bg], stops: const [0, 0.45])), child: child);
   }
 }
 
@@ -66,7 +44,7 @@ class _PressState extends State<Press> {
   }
 }
 
-/// Tarjeta de cristal: degradado de luz, borde especular, desenfoque del fondo y sombra profunda.
+/// Tarjeta: superficie opaca con línea fina. `hero` = tarjeta principal con un degradado gris muy suave.
 class Glass extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -74,24 +52,22 @@ class Glass extends StatelessWidget {
   final VoidCallback? onTap;
   final bool hero;
   final String? semantics;
-  final bool blur;
-  /// Por defecto, superficie plana y tranquila; `hero` o `blur` activan el cristal (desenfoque + brillo).
-  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 22, this.onTap, this.hero = false, this.semantics, this.blur = false});
+  final bool blur; // se conserva por compatibilidad; ya no hay desenfoque
+  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 18, this.onTap, this.hero = false, this.semantics, this.blur = false});
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final grad = hero
-        ? (p.dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x33FFFFFF), Color(0x0FFFFFFF)]) : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF34343A), Color(0xFF0A0A0B)]))
-        : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: blur ? [p.glassHi, p.glassLo] : [p.surface, p.surface]);
-    final glassy = hero || blur;
-    Widget body = Container(
+    final body = Container(
       padding: padding,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), gradient: grad, border: Border.all(color: hero ? const Color(0x24FFFFFF) : p.edge)),
-      foregroundDecoration: glassy ? BoxDecoration(borderRadius: BorderRadius.circular(radius), border: GradientBoxBorder(radius: radius, color: p.spec)) : null,
-      child: DefaultTextStyle.merge(style: TextStyle(color: hero ? Colors.white : p.text), child: child),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        color: hero ? null : p.surface,
+        gradient: hero ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.glassHi, p.glassLo]) : null,
+        border: Border.all(color: hero ? (p.dark ? const Color(0xFF2C2C30) : const Color(0xFF2A2A2D)) : p.edge),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: DefaultTextStyle.merge(style: TextStyle(color: hero ? const Color(0xFFF2F2F3) : p.text), child: child),
     );
-    body = ClipRRect(borderRadius: BorderRadius.circular(radius), child: glassy ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22), child: body) : body);
-    if (glassy) body = DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? 0.4 : 0.1), blurRadius: 36, offset: const Offset(0, 16), spreadRadius: -18)]), child: body);
     return onTap == null ? Semantics(container: true, label: semantics, child: body) : Press(onTap: onTap, semantics: semantics, scale: 0.985, child: body);
   }
 }
@@ -133,11 +109,12 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final bg = selected ? p.ink : accent ? p.accent.withValues(alpha: 0.16) : onHero ? Colors.white.withValues(alpha: 0.12) : p.track;
-    final fg = selected ? p.onInk : accent ? p.accent : onHero ? Colors.white : p.text;
-    final w = AnimatedContainer(duration: const Duration(milliseconds: 180), padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8), constraints: const BoxConstraints(minHeight: 38),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 6)], Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13.5))]));
+    final bg = selected ? p.ink : accent ? p.track : onHero ? Colors.white.withValues(alpha: 0.08) : Colors.transparent;
+    final fg = selected ? p.onInk : onHero ? const Color(0xFFE6E6E8) : p.text;
+    final border = selected ? p.ink : onHero ? Colors.white.withValues(alpha: 0.12) : p.edge;
+    final w = AnimatedContainer(duration: const Duration(milliseconds: 160), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), constraints: const BoxConstraints(minHeight: 34),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: border)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)], Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 13))]));
     return onTap == null ? w : Press(onTap: onTap, semantics: text, child: Semantics(selected: selected, child: w));
   }
 }
@@ -152,12 +129,12 @@ class Btn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final bg = danger ? p.accent : light ? Colors.white : secondary ? p.track : p.ink;
-    final fg = danger ? Colors.white : light ? const Color(0xFF0B0B0C) : secondary ? p.text : p.onInk;
-    return Opacity(opacity: onTap == null ? 0.45 : 1, child: Press(onTap: onTap, semantics: text, child: Container(
-      height: small ? 44 : 56, padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(small ? 15 : 19), boxShadow: secondary ? null : [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 12), spreadRadius: -14)]),
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [if (icon != null) ...[Icon(icon, color: fg, size: small ? 18 : 20), const SizedBox(width: 9)], Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: small ? 14 : 16)))]),
+    final bg = danger ? Colors.transparent : light ? Colors.white : secondary ? p.track : p.ink;
+    final fg = danger ? p.text : light ? const Color(0xFF0B0B0C) : secondary ? p.text : p.onInk;
+    return Opacity(opacity: onTap == null ? 0.4 : 1, child: Press(onTap: onTap, semantics: text, child: Container(
+      height: small ? 42 : 52, padding: const EdgeInsets.symmetric(horizontal: 18),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(small ? 12 : 14), border: danger ? Border.all(color: p.edge) : null),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [if (icon != null) ...[Icon(icon, color: fg, size: small ? 17 : 19), const SizedBox(width: 8)], Flexible(child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: small ? 14 : 15.5)))]),
     )));
   }
 }
@@ -168,7 +145,7 @@ class DashedTitle extends StatelessWidget {
   final Color color;
   const DashedTitle(this.text, {super.key, this.color = Colors.white});
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _DashPainter(color.withValues(alpha: 0.4)), child: Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(text, style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1.6, color: color, height: 1.1))));
+  Widget build(BuildContext context) => CustomPaint(painter: _DashPainter(color.withValues(alpha: 0.4)), child: Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(text, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -1.2, color: color, height: 1.1))));
 }
 
 class _DashPainter extends CustomPainter {
@@ -190,7 +167,7 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   const SectionTitle(this.text, {super.key, this.trailing});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(4, 22, 4, 10), child: Row(children: [Expanded(child: Semantics(header: true, child: Text(text.toUpperCase(), style: T.label(context)))), ?trailing]));
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(2, 26, 2, 10), child: Row(children: [Expanded(child: Semantics(header: true, child: Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: context.pal.text)))), ?trailing]));
 }
 
 /// Entrada escalonada (aparece subiendo) para listas y paneles.
@@ -201,8 +178,8 @@ class Rise extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.of(context).disableAnimations) return child;
-    return TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: 1), duration: Duration(milliseconds: 380 + 40 * math.min(index, 10)), curve: Curves.easeOutCubic,
-      builder: (context, t, ch) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: ch)), child: child);
+    return TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: 1), duration: Duration(milliseconds: 260 + 25 * math.min(index, 8)), curve: Curves.easeOutCubic,
+      builder: (context, t, ch) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: ch)), child: child);
   }
 }
 

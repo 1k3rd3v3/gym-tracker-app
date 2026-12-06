@@ -7,7 +7,6 @@ import '../../science/training.dart';
 import '../../vision/motion.dart';
 import '../app_scope.dart';
 import '../theme.dart';
-import '../widgets/body_map.dart';
 import '../widgets/charts.dart';
 import '../widgets/glass.dart';
 
@@ -144,7 +143,11 @@ class ExerciseDetailPage extends StatelessWidget {
             Text('Puesto ${e.rankInMuscle} de ${e.countInMuscle} en ${e.group.toLowerCase()}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
             Text('Puntuación ${n1(e.score, 2)} / 5', style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
           ])),
-          SizedBox(width: 120, child: BodyMap(primary: {e.group}, secondary: e.secondaryGroups.map(groupOf).toSet(), height: 120, labels: false)),
+          const SizedBox(width: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(e.target.isEmpty ? e.group : e.target, textAlign: TextAlign.right, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            if (e.secondary.isNotEmpty) Text(e.secondary, textAlign: TextAlign.right, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          ]),
         ])),
         const SectionTitle('Por qué y cómo'),
         Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

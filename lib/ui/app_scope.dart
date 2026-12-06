@@ -22,7 +22,7 @@ String cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 Future<bool> confirm(BuildContext context, String title, String body, {String ok = 'Eliminar', bool danger = true}) async =>
     await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(title), content: Text(body), actions: [
       TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-      TextButton(onPressed: () => Navigator.pop(c, true), child: Text(ok, style: TextStyle(color: danger ? const Color(0xFFFF453A) : null, fontWeight: FontWeight.w800))),
+      TextButton(onPressed: () => Navigator.pop(c, true), child: Text(ok, style: TextStyle(fontWeight: FontWeight.w700, decoration: danger ? TextDecoration.underline : null))),
     ])) ?? false;
 
 void toast(BuildContext context, String msg) => ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(msg)));

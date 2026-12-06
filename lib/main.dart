@@ -52,6 +52,7 @@ class GymApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppScope(state: state, child: ListenableBuilder(listenable: state, builder: (context, _) => MaterialApp(
     title: 'TechLift', debugShowCheckedModeBanner: false,
+    scrollBehavior: const MaterialScrollBehavior().copyWith(physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics())),
     theme: buildTheme(Brightness.light), darkTheme: buildTheme(Brightness.dark), themeMode: state.themeMode,
     locale: const Locale('es'), supportedLocales: const [Locale('es'), Locale('en')],
     localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],

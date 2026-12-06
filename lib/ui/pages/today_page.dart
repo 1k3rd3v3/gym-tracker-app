@@ -12,7 +12,7 @@ import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/glass.dart';
 import '../../science/progress.dart';
-import '../widgets/body_map.dart';
+import 'library_page.dart';
 import '../widgets/tracking.dart';
 import 'progress_page.dart';
 import 'shell.dart';
@@ -38,7 +38,7 @@ class TodayPage extends StatelessWidget {
     final grid = [for (var i = 29; i >= 0; i--) DateTime(now.year, now.month, now.day).subtract(Duration(days: i))];
     final wt = weightTrend(s.body);
     final ins = s.todayInsights;
-    final hidden = s.todayHidden; final heat = muscleHeat(s.flat, p.level); final rec = recovering(s.flat);
+    final hidden = s.todayHidden; final heat = muscleSets(s.flat, addDays(hoy, -6), hoy); final rec = recovering(s.flat);
     final sections = <String, List<Widget>>{
       'racha': [const SizedBox(height: 12), const StreakCard()],
       'diario': [
@@ -59,16 +59,16 @@ class TodayPage extends StatelessWidget {
       ],
       'mapa': [
         const SectionTitle('Músculos esta semana'),
-        Glass(onTap: () => onTab(1), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          BodyMap(heat: heat, height: 200),
-          const SizedBox(height: 8),
-          Text(rec.isEmpty ? 'Más intenso = más series respecto a tu objetivo semanal. En rojo, por encima del máximo.' : 'Recuperando (entrenados en 48 h): ${rec.join(', ').toLowerCase()}.', style: T.muted(context, 12)),
+        Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          MuscleWeek(sets: heat, onTap: (g) => Navigator.push(context, MaterialPageRoute(builder: (_) => ExerciseLibraryPage(initialGroup: g)))),
+          const SizedBox(height: 10),
+          Text(rec.isEmpty ? 'Series de los últimos 7 días. La banda marca tu rango óptimo; toca un músculo para ver sus mejores ejercicios.' : 'Recuperando (entrenados en 48 h): ${rec.join(', ').toLowerCase()}.', style: T.muted(context, 12)),
         ])),
       ],
       'constancia': [
       const SectionTitle('Constancia'),
       Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CardHead(Icons.calendar_month_rounded, 'Últimos 30 días', trailing: Text(streak > 0 ? 'racha $streak ${streak == 1 ? 'semana' : 'semanas'}' : '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: streak >= 4 ? pal.accent : pal.muted))),
+        CardHead(Icons.calendar_month_rounded, 'Últimos 30 días', trailing: Text(streak > 0 ? 'racha $streak ${streak == 1 ? 'semana' : 'semanas'}' : '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: streak >= 4 ? pal.accent : pal.muted))),
         const SizedBox(height: 8),
         ValueUnit('$last30', last30 == 1 ? 'entreno' : 'entrenos', size: 30),
         const SizedBox(height: 12),
@@ -150,13 +150,12 @@ class TodayPage extends StatelessWidget {
     }
     final minutes = next == null ? 0 : (meso.deload ? next.minutes * 0.6 : next.minutes).round();
     return Glass(hero: true, padding: EdgeInsets.zero, child: Stack(children: [
-      Positioned(right: -90, top: -110, child: IgnorePointer(child: Container(width: 280, height: 280, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.05), width: 30))))),
       Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: T.label(context).copyWith(color: Colors.white60)),
         const SizedBox(height: 10),
         FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: DashedTitle(title)),
         const SizedBox(height: 10),
-        Text(active != null ? '${dur(active.minutes)} · ${active.doneSets.length} series hechas' : [for (final r in s.routines) r.name].join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 14)),
+        Text(active != null ? '${dur(active.minutes)} · ${active.doneSets.length} ${active.doneSets.length == 1 ? 'serie hecha' : 'series hechas'}' : [for (final r in s.routines) r.name].join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 14)),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (active == null && next != null) Pill('~$minutes min', icon: Icons.schedule_rounded, onHero: true),
@@ -172,16 +171,16 @@ class TodayPage extends StatelessWidget {
               child: Row(children: [
                 Expanded(child: Text(rows[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 14.5))),
                 const SizedBox(width: 10),
-                Text(rows[i].$2, style: TextStyle(color: rows[i].$3 ? const Color(0xFFFFB0A8) : Colors.white, fontWeight: FontWeight.w800, fontSize: 14.5, fontFeatures: const [FontFeature.tabularFigures()])),
+                Text(rows[i].$2, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14.5, fontFeatures: const [FontFeature.tabularFigures()])),
               ]))])),
-          if (rows.any((r) => r.$3)) Padding(padding: const EdgeInsets.only(top: 8), child: Text('En rojo, las cargas que suben respecto a la última vez.', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11.5))),
+          
         ],
         const SizedBox(height: 16),
         Press(onTap: () => openTraining(context), semantics: active != null ? 'Continuar entreno' : 'Empezar entreno', child: Container(height: 56, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Container(width: 28, height: 28, decoration: BoxDecoration(color: const Color(0xFF0B0B0C), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20)),
             const SizedBox(width: 12),
-            Text(active != null ? 'Continuar entreno' : trains ? 'Empezar entreno' : 'Entrenar igualmente', style: const TextStyle(color: Color(0xFF0B0B0C), fontWeight: FontWeight.w800, fontSize: 16.5)),
+            Text(active != null ? 'Continuar entreno' : trains ? 'Empezar entreno' : 'Entrenar igualmente', style: const TextStyle(color: Color(0xFF0B0B0C), fontWeight: FontWeight.w700, fontSize: 16.5)),
           ]))),
       ])),
     ]));
@@ -213,7 +212,7 @@ class _CheckinCardState extends State<CheckinCard> {
           SizedBox(width: 100, child: Text(label, style: T.b(context, 13.5))),
           Expanded(child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (var i = 1; i <= 5; i++) Tooltip(message: words[i - 1], child: Press(onTap: () { HapticFeedback.selectionClick(); setState(() => v[k] = i); }, semantics: '$label: ${words[i - 1]}',
             child: AnimatedContainer(duration: const Duration(milliseconds: 150), width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: v[k] == i ? p.ink : p.track), alignment: Alignment.center,
-              child: Text('$i', style: TextStyle(fontWeight: FontWeight.w800, color: v[k] == i ? p.onInk : p.muted)))))])),
+              child: Text('$i', style: TextStyle(fontWeight: FontWeight.w700, color: v[k] == i ? p.onInk : p.muted)))))])),
         ])),
         const SizedBox(height: 14),
         SizedBox(width: double.infinity, child: Btn('Guardar', small: true, onTap: () => AppScope.read(context).saveCheckin(Checkin(date: todayKey(), sleep: v['sleep']!, energy: v['energy']!, soreness: v['soreness']!, joints: v['joints']!)))),

@@ -24,7 +24,7 @@ class AreaChart extends StatelessWidget {
     return SizedBox(height: height, child: LineChart(LineChartData(
       minY: 0, maxY: maxV <= 0 ? 1 : maxV * 1.18, gridData: FlGridData(show: true, drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: p.track, strokeWidth: 1)),
       borderData: FlBorderData(show: false), titlesData: _titles(context, labels: labels, left: fmt, every: values.length > 8 ? 2 : 1),
-      lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipColor: (_) => p.ink, getTooltipItems: (s) => [for (final x in s) LineTooltipItem(fmt(x.y), TextStyle(color: p.onInk, fontWeight: FontWeight.w800))])),
+      lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipColor: (_) => p.ink, getTooltipItems: (s) => [for (final x in s) LineTooltipItem(fmt(x.y), TextStyle(color: p.onInk, fontWeight: FontWeight.w700))])),
       lineBarsData: [LineChartBarData(spots: [for (var i = 0; i < values.length; i++) FlSpot(i.toDouble(), values[i])], isCurved: true, curveSmoothness: 0.3, preventCurveOverShooting: true, color: p.ink, barWidth: 3,
         dotData: FlDotData(show: true, checkToShowDot: (s, d) => s.x == values.length - 1, getDotPainter: (s, a, b, i) => FlDotCirclePainter(radius: 5, color: p.ink, strokeWidth: 3, strokeColor: p.bg)),
         belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.ink.withValues(alpha: 0.28), p.ink.withValues(alpha: 0.0)])))],
@@ -44,7 +44,7 @@ class Bars extends StatelessWidget {
       maxY: maxV <= 0 ? 1 : maxV * 1.15, minY: 0, gridData: const FlGridData(show: false), borderData: FlBorderData(show: false),
       titlesData: _titles(context, labels: labels),
       extraLinesData: target == null ? null : ExtraLinesData(horizontalLines: [HorizontalLine(y: target!, color: p.muted, strokeWidth: 1.2, dashArray: [5, 5])]),
-      barTouchData: BarTouchData(touchTooltipData: BarTouchTooltipData(getTooltipColor: (_) => p.ink, getTooltipItem: (g, gi, r, ri) => BarTooltipItem(fmt(r.toY), TextStyle(color: p.onInk, fontWeight: FontWeight.w800)))),
+      barTouchData: BarTouchData(touchTooltipData: BarTouchTooltipData(getTooltipColor: (_) => p.ink, getTooltipItem: (g, gi, r, ri) => BarTooltipItem(fmt(r.toY), TextStyle(color: p.onInk, fontWeight: FontWeight.w700)))),
       barGroups: [for (var i = 0; i < values.length; i++) BarChartGroupData(x: i, barRods: [BarChartRodData(toY: values[i], width: values.length > 10 ? 10 : 18, color: i == hi ? p.ink : p.ink.withValues(alpha: 0.32), borderRadius: BorderRadius.circular(7),
         backDrawRodData: BackgroundBarChartRodData(show: true, toY: maxV <= 0 ? 1 : maxV * 1.15, color: p.track))])],
     ), duration: const Duration(milliseconds: 500)));
@@ -68,8 +68,8 @@ class TrendChart extends StatelessWidget {
       titlesData: FlTitlesData(topTitles: const AxisTitles(), rightTitles: const AxisTitles(),
         leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40, getTitlesWidget: (v, m) => v == m.max || v == m.min ? const SizedBox() : Text(fmt(v), style: T.muted(context, 10.5)))),
         bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 22, interval: math.max(1, span / 3), getTitlesWidget: (v, m) => v == m.max && v != 0 ? const SizedBox() : Padding(padding: const EdgeInsets.only(top: 4), child: Text(dayShort(t0.add(Duration(hours: (v * 24).round()))), style: T.muted(context, 10.5)))))),
-      extraLinesData: goal == null ? null : ExtraLinesData(horizontalLines: [HorizontalLine(y: goal!, color: p.accent, strokeWidth: 1.5, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: TextStyle(color: p.accent, fontWeight: FontWeight.w800, fontSize: 11), labelResolver: (_) => goalLabel ?? 'Objetivo ${fmt(goal!)}'))]),
-      lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipColor: (_) => p.ink, getTooltipItems: (s) => [for (final i in s) LineTooltipItem(fmt(i.y), TextStyle(color: p.onInk, fontWeight: FontWeight.w800))])),
+      extraLinesData: goal == null ? null : ExtraLinesData(horizontalLines: [HorizontalLine(y: goal!, color: p.accent, strokeWidth: 1.5, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: TextStyle(color: p.accent, fontWeight: FontWeight.w700, fontSize: 11), labelResolver: (_) => goalLabel ?? 'Objetivo ${fmt(goal!)}'))]),
+      lineTouchData: LineTouchData(touchTooltipData: LineTouchTooltipData(getTooltipColor: (_) => p.ink, getTooltipItems: (s) => [for (final i in s) LineTooltipItem(fmt(i.y), TextStyle(color: p.onInk, fontWeight: FontWeight.w700))])),
       lineBarsData: [
         LineChartBarData(spots: [for (var i = 0; i < x.length; i++) FlSpot(dx(x[i]), raw[i])], barWidth: 0, color: p.muted, dotData: FlDotData(show: true, getDotPainter: (s, a, b, i) => FlDotCirclePainter(radius: 3, color: p.muted.withValues(alpha: 0.7), strokeWidth: 0))),
         if (trend != null) LineChartBarData(spots: [for (var i = 0; i < x.length; i++) FlSpot(dx(x[i]), trend![i])], isCurved: true, preventCurveOverShooting: true, barWidth: 3, color: p.ink, dotData: const FlDotData(show: false),
@@ -130,7 +130,7 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     return Glass(onTap: onTap, semantics: '$label: $value', padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Expanded(child: Text(label.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(context))), if (icon != null) Icon(icon, size: 16, color: accent ? p.accent : p.muted)]),
+      Row(children: [Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label(context))), if (icon != null) Icon(icon, size: 16, color: accent ? p.accent : p.muted)]),
       const SizedBox(height: 8),
       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: T.big(context, 26).copyWith(color: accent ? p.accent : p.text))),
       if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.muted(context, 12))),
@@ -191,7 +191,7 @@ class DayBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal; final maxV = values.fold(0.0, math.max);
     return SizedBox(height: height, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [for (var i = 0; i < values.length; i++) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-      if (values[i] > 0) Text('${values[i].round()}', maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: i == highlight ? p.text : p.muted)),
+      if (values[i] > 0) Text('${values[i].round()}', maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: i == highlight ? p.text : p.muted)),
       const SizedBox(height: 4),
       TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: maxV <= 0 ? 0 : values[i] / maxV), duration: Duration(milliseconds: 500 + 40 * i), curve: Curves.easeOutCubic,
         builder: (c, f, _) => Container(height: values[i] <= 0 ? 4 : math.max(6, f * (height - 42)), decoration: BoxDecoration(color: values[i] <= 0 ? p.track : i == highlight ? p.ink : p.ink.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(values[i] <= 0 ? 3 : 10)))),
@@ -209,7 +209,7 @@ class Donut extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     return TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)), duration: const Duration(milliseconds: 800), curve: Curves.easeOutCubic,
-      builder: (c, v, _) => SizedBox(width: size, height: size, child: CustomPaint(painter: _DonutPainter(v, p.ink, p.track), child: Center(child: Text(label ?? '${(value * 100).round()}%', style: TextStyle(fontSize: size * 0.2, fontWeight: FontWeight.w800, color: p.text))))));
+      builder: (c, v, _) => SizedBox(width: size, height: size, child: CustomPaint(painter: _DonutPainter(v, p.ink, p.track), child: Center(child: Text(label ?? '${(value * 100).round()}%', style: TextStyle(fontSize: size * 0.2, fontWeight: FontWeight.w700, color: p.text))))));
   }
 }
 class _DonutPainter extends CustomPainter {
@@ -231,7 +231,32 @@ class CardHead extends StatelessWidget {
   const CardHead(this.icon, this.title, {super.key, this.sub, this.trailing});
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(children: [Icon(icon, size: 15, color: context.pal.muted), const SizedBox(width: 7), Expanded(child: Text(title.toUpperCase(), style: T.label(context))), ?trailing]),
+    Row(children: [Icon(icon, size: 15, color: context.pal.muted), const SizedBox(width: 7), Expanded(child: Text(title, style: T.label(context))), ?trailing]),
     if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: T.muted(context, 12.5))),
   ]);
+}
+
+/// Series semanales por músculo con el rango óptimo sombreado (sustituye al mapa corporal: más legible).
+class MuscleWeek extends StatelessWidget {
+  final Map<String, double> sets; final ValueChanged<String>? onTap; final List<String> groups;
+  const MuscleWeek({super.key, required this.sets, this.onTap, this.groups = const ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Isquios', 'Glúteo', 'Gemelo', 'Abdomen']});
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal; final level = AppScope.of(context).profile!.level;
+    final lo = switch (level.index) { 0 => 6.0, 1 => 8.0, _ => 10.0 }, hi = switch (level.index) { 0 => 14.0, 1 => 20.0, _ => 24.0 }; final max = hi * 1.3;
+    return Column(children: [for (final g in groups) InkWell(onTap: onTap == null ? null : () => onTap!(g), borderRadius: BorderRadius.circular(8), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
+      SizedBox(width: 92, child: Text(g, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text))),
+      Expanded(child: LayoutBuilder(builder: (c, cs) {
+        final w = cs.maxWidth; double x(double v) => (v / max).clamp(0.0, 1.0) * w; final v = sets[g] ?? 0;
+        return SizedBox(height: 10, child: Stack(children: [
+          Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: p.track, borderRadius: BorderRadius.circular(99)))),
+          Positioned(left: x(lo), width: x(hi) - x(lo), top: 0, bottom: 0, child: DecoratedBox(decoration: BoxDecoration(color: p.edge, borderRadius: BorderRadius.circular(99)))),
+          TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: x(v)), duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic,
+            builder: (c, ww, _) => Positioned(left: 0, width: math.max(v > 0 ? 6 : 0, ww), top: 0, bottom: 0, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [p.ink.withValues(alpha: 0.55), p.ink]), borderRadius: BorderRadius.circular(99))))),
+        ]));
+      })),
+      SizedBox(width: 40, child: Text(v(sets[g] ?? 0), textAlign: TextAlign.right, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: (sets[g] ?? 0) < lo ? p.muted : p.text, fontFeatures: const [FontFeature.tabularFigures()]))),
+    ])))]);
+  }
+  static String v(double x) => x == x.roundToDouble() ? '${x.toInt()}' : n1(x);
 }

@@ -1,10 +1,11 @@
 // Estructura principal: Hoy, Plan, Entrenar (botón central), Progreso y Perfil, con barra flotante de cristal.
 // En pantallas anchas (tablet, ordenador) la navegación pasa a un lateral.
-import 'dart:ui' as ui;
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../data/models.dart';
 import '../app_scope.dart';
+import '../sound.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 import 'plan_page.dart';
@@ -40,7 +41,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (wide) {
       return Scaffold(body: Row(children: [_Rail(tab: tab, onSelect: select), Expanded(child: body)]));
     }
-    return Scaffold(extendBody: true, body: Stack(children: [Positioned.fill(child: body), Positioned(left: 0, right: 0, bottom: 0, child: _TabBar(tab: tab, onSelect: select))]));
+    return Scaffold(extendBody: true, body: Stack(children: [Positioned.fill(child: body), Positioned(left: 0, right: 0, bottom: 0, child: Column(mainAxisSize: MainAxisSize.min, children: [const ActiveWorkoutBar(), _TabBar(tab: tab, onSelect: select)]))]));
   }
 }
 
@@ -52,6 +53,7 @@ Future<void> openTraining(BuildContext context) async {
   final r = await showModalBottomSheet<Object>(context: context, isScrollControlled: true, builder: (c) => const StartSheet());
   if (r == null || !context.mounted) return;
   final w = await s.startWorkout(r is Routine ? r : null);
+  Sound.play(Sfx.start); HapticFeedback.mediumImpact();
   if (context.mounted) await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WorkoutPage(workout: w)));
 }
 
@@ -65,7 +67,7 @@ class StartSheet extends StatelessWidget {
       Text(s.meso.label + (s.ready.mult != 1 ? ' · ${s.ready.label}' : ''), style: T.muted(context)), const SizedBox(height: 14),
       for (final r in s.routines) Padding(padding: const EdgeInsets.only(bottom: 10), child: Glass(onTap: () => Navigator.pop(context, r), hero: r.id == next?.id, child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(r.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, color: r.id == next?.id ? Colors.white : context.pal.text)),
+          Text(r.name, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16.5, color: r.id == next?.id ? Colors.white : context.pal.text)),
           const SizedBox(height: 3),
           Text('${r.exercises.length} ejercicios · ${r.totalSets} series · ~${r.minutes} min', style: TextStyle(fontSize: 13, color: r.id == next?.id ? Colors.white70 : context.pal.muted)),
         ])),
@@ -78,6 +80,34 @@ class StartSheet extends StatelessWidget {
 }
 
 /// Barra inferior fija de cristal (como la versión anterior): Hoy, Análisis, botón central Entrenar, Plan y Perfil.
+/// Entreno en curso minimizado (como en Hevy): nombre, cronómetro en marcha y series hechas; toca para volver.
+class ActiveWorkoutBar extends StatefulWidget {
+  const ActiveWorkoutBar({super.key});
+  @override
+  State<ActiveWorkoutBar> createState() => _ActiveWorkoutBarState();
+}
+class _ActiveWorkoutBarState extends State<ActiveWorkoutBar> {
+  Timer? _t;
+  @override
+  void initState() { super.initState(); _t = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() {}); }); }
+  @override
+  void dispose() { _t?.cancel(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context); final w = s.active; final p = context.pal;
+    return AnimatedSize(duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic, child: w == null ? const SizedBox(width: double.infinity) : Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: Press(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WorkoutPage(workout: w))), semantics: 'Volver al entreno',
+      child: Container(padding: const EdgeInsets.fromLTRB(16, 10, 10, 10), decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.onInk, fontWeight: FontWeight.w700, fontSize: 14.5)),
+            Text('${clock(DateTime.now().difference(w.startedAt))} · ${w.doneSets.length}/${w.sets.where((x) => !x.warmup).length} series', style: TextStyle(color: p.onInk.withValues(alpha: 0.65), fontSize: 12.5, fontFeatures: const [FontFeature.tabularFigures()])),
+          ])),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), decoration: BoxDecoration(color: p.onInk.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(11)), child: Text('Continuar', style: TextStyle(color: p.onInk, fontWeight: FontWeight.w700, fontSize: 13.5))),
+        ])))));
+  }
+}
+
 class _TabBar extends StatelessWidget {
   final int tab; final ValueChanged<int> onSelect;
   const _TabBar({required this.tab, required this.onSelect});
@@ -88,16 +118,16 @@ class _TabBar extends StatelessWidget {
       return Expanded(child: Press(onTap: () => onSelect(i), semantics: l, scale: 0.92, child: SizedBox(height: 64, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         AnimatedContainer(duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic, width: sel ? 18 : 0, height: 3, margin: const EdgeInsets.only(bottom: 6), decoration: BoxDecoration(color: p.text, borderRadius: BorderRadius.circular(9))),
         Icon(sel ? f : o, color: sel ? p.text : p.dim, size: 24),
-        const SizedBox(height: 3), Text(l, style: TextStyle(fontSize: 11, fontWeight: sel ? FontWeight.w800 : FontWeight.w600, color: sel ? p.text : p.dim)),
+        const SizedBox(height: 3), Text(l, style: TextStyle(fontSize: 11, fontWeight: sel ? FontWeight.w700 : FontWeight.w600, color: sel ? p.text : p.dim)),
       ])))); }
     // El cristal va detrás (recortado) y los botones delante, sin recortar, para que el central sobresalga.
     return Stack(clipBehavior: Clip.none, children: [
-      Positioned.fill(child: ClipRect(child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26), child: DecoratedBox(decoration: BoxDecoration(color: p.dark ? const Color(0xC70B0B0C) : const Color(0xD9F4F4F6), border: Border(top: BorderSide(color: p.edge))))))),
+      Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.edge))))),
       Padding(padding: EdgeInsets.only(bottom: bottom, left: 6, right: 6), child: SizedBox(height: 70, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [item(0), item(1),
         SizedBox(width: 86, child: OverflowBox(maxHeight: 110, alignment: Alignment.bottomCenter, child: Padding(padding: const EdgeInsets.only(bottom: 14), child: Press(onTap: () => openTraining(context), semantics: s.active != null ? 'Volver al entreno' : 'Entrenar', scale: 0.92,
           child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: 66, height: 66,
-            decoration: BoxDecoration(color: s.active != null ? p.accent : p.ink, borderRadius: BorderRadius.circular(22), border: Border.all(color: p.bg, width: 5), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 22, offset: const Offset(0, 10), spreadRadius: -8)]),
-            child: s.active != null ? const Icon(Icons.timer_rounded, size: 26, color: Colors.white) : Transform.rotate(angle: -0.7854, child: Icon(Icons.fitness_center_rounded, size: 27, color: p.onInk))))))),
+            decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(20), border: Border.all(color: p.surface, width: 4)),
+            child: s.active != null ? Icon(Icons.timer_outlined, size: 26, color: p.onInk) : Transform.rotate(angle: -0.7854, child: Icon(Icons.fitness_center_rounded, size: 27, color: p.onInk))))))),
         item(2), item(3)]))),
     ]);
   }
@@ -114,7 +144,7 @@ class _Rail extends StatelessWidget {
       SizedBox(width: double.infinity, child: Btn(s.active != null ? 'Volver al entreno' : 'Entrenar', icon: Icons.fitness_center_rounded, danger: s.active != null, onTap: () => openTraining(context))),
       const SizedBox(height: 18),
       for (var i = 0; i < _items.length; i++) Padding(padding: const EdgeInsets.only(bottom: 4), child: Press(onTap: () => onSelect(i), semantics: _items[i].$3, child: AnimatedContainer(duration: const Duration(milliseconds: 160), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), decoration: BoxDecoration(color: i == tab ? p.track : Colors.transparent, borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [Icon(i == tab ? _items[i].$2 : _items[i].$1, color: i == tab ? p.text : p.dim), const SizedBox(width: 12), Text(_items[i].$3, style: TextStyle(fontWeight: i == tab ? FontWeight.w800 : FontWeight.w600, color: i == tab ? p.text : p.dim))])))),
+        child: Row(children: [Icon(i == tab ? _items[i].$2 : _items[i].$1, color: i == tab ? p.text : p.dim), const SizedBox(width: 12), Text(_items[i].$3, style: TextStyle(fontWeight: i == tab ? FontWeight.w700 : FontWeight.w600, color: i == tab ? p.text : p.dim))])))),
     ]))));
   }
 }
@@ -135,5 +165,5 @@ class PageBody extends StatelessWidget {
   const PageBody({super.key, required this.children});
   @override
   Widget build(BuildContext context) => SafeArea(bottom: false, child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760),
-    child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 110 + MediaQuery.paddingOf(context).bottom), children: [for (var i = 0; i < children.length; i++) Rise(index: i, child: children[i])]))));
+    child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 110 + (AppScope.of(context).active != null ? 76 : 0) + MediaQuery.paddingOf(context).bottom), children: [for (var i = 0; i < children.length; i++) Rise(index: i, child: children[i])]))));
 }

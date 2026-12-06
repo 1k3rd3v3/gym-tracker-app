@@ -59,6 +59,7 @@ dependencies:
   cupertino_ui: ^1.1.7
   sqflite_common: ^2.5.17
   wakelock_plus: ^1.8.2
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -98,6 +99,7 @@ flutter:
           weight: 800
   assets:
     - assets/fonts/OFL.txt
+    - assets/sounds/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

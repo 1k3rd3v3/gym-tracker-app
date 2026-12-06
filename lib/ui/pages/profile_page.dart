@@ -14,6 +14,7 @@ import '../widgets/tracking.dart';
 import 'library_page.dart';
 import 'equipment_page.dart';
 import '../app_scope.dart';
+import '../sound.dart';
 import '../theme.dart';
 import '../widgets/dumbbell.dart';
 import '../widgets/glass.dart';
@@ -39,10 +40,10 @@ class ProfilePage extends StatelessWidget {
       const PageHeader('Perfil'),
       const SizedBox(height: 8),
       Glass(hero: true, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileEditPage())), child: Row(children: [
-        CircleAvatar(radius: 28, backgroundColor: Colors.white24, child: Text(p.name.isEmpty ? '·' : p.name.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800))),
+        CircleAvatar(radius: 28, backgroundColor: Colors.white24, child: Text(p.name.isEmpty ? '·' : p.name.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700))),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p.name.isEmpty ? 'Tu perfil' : p.name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(p.name.isEmpty ? 'Tu perfil' : p.name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
           Text('${p.level.label} · ${p.heightCm.round()} cm${p.weightKg != null ? ' · ${kgs(p.weightKg!)} kg' : ''}${p.age != null ? ' · ${p.age} años' : ''}', style: const TextStyle(color: Colors.white70)),
           Text('Mancuernas ${kgs(p.dbMin)}–${kgs(p.dbMax)} kg de ${kgs(p.dbIncrement)} en ${kgs(p.dbIncrement)}', style: const TextStyle(color: Colors.white60, fontSize: 12.5)),
         ])),
@@ -53,6 +54,13 @@ class ProfilePage extends StatelessWidget {
         Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Row(children: [const Icon(Icons.dark_mode_outlined), const SizedBox(width: 14), Expanded(child: Text('Tema', style: T.b(context, 15))),
           for (final (k, l) in const [('dark', 'Oscuro'), ('light', 'Claro'), ('system', 'Auto')]) Padding(padding: const EdgeInsets.only(left: 6), child: Pill(l, selected: p.theme == k, onTap: () { p.theme = k; s.saveProfile(p); }))])),
         row(Icons.text_fields_rounded, 'Tamaño del texto', sub: 'Se respeta el tamaño de letra del sistema'),
+      ]),
+      const SectionTitle('Experiencia'),
+      group([
+        Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Row(children: [const Icon(Icons.tune_rounded), const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Modo', style: T.b(context, 15)), Text(s.pro ? 'Pro: 1RM, RIR y el porqué de cada carga' : 'Simple: solo lo esencial', style: T.muted(context, 12.5))])),
+          Pill('Simple', selected: !s.pro, onTap: () => s.setPro(false)), const SizedBox(width: 6), Pill('Pro', selected: s.pro, onTap: () => s.setPro(true))])),
+        row(Icons.graphic_eq_rounded, 'Sonidos', sub: 'Serie hecha, descanso, récords y final', trailing: Switch(value: s.sounds, onChanged: (v) { s.setSounds(v); if (v) Sound.play(Sfx.check); })),
       ]),
       const SectionTitle('Entrenamiento'),
       group([
@@ -222,7 +230,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
         if (!splitById(p.split).everyOtherDay) ...[
           const SizedBox(height: 18), Text('Días de entreno', style: T.b(context)), const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [for (var d = 1; d <= 7; d++) Press(onTap: () => setState(() { if (p.days.contains(d)) { if (p.days.length > 1) p.days.remove(d); } else { p.days.add(d); p.days.sort(); } }), semantics: names[d - 1],
-            child: Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: p.days.contains(d) ? context.pal.ink : context.pal.track), child: Text(names[d - 1], style: TextStyle(fontWeight: FontWeight.w800, color: p.days.contains(d) ? context.pal.onInk : context.pal.text))))]),
+            child: Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: p.days.contains(d) ? context.pal.ink : context.pal.track), child: Text(names[d - 1], style: TextStyle(fontWeight: FontWeight.w700, color: p.days.contains(d) ? context.pal.onInk : context.pal.text))))]),
         ],
         const SizedBox(height: 22),
         Glass(child: DumbbellSetup(inc: p.dbIncrement, min: p.dbMin, max: p.dbMax, onChanged: (i, mn, mx) => setState(() { p.dbIncrement = i; p.dbMin = mn; p.dbMax = mx; }))),

@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_tracker/data/models.dart';
 import 'package:gym_tracker/data/repo.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

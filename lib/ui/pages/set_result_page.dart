@@ -26,7 +26,7 @@ class SetResultPage extends StatelessWidget {
             Text('SERIE MEDIDA', style: T.label(context).copyWith(color: Colors.white70)),
             const SizedBox(height: 6),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              CountUp(a.n.toDouble(), style: const TextStyle(color: Colors.white, fontSize: 64, fontWeight: FontWeight.w800, letterSpacing: -3, height: 1)),
+              CountUp(a.n.toDouble(), style: const TextStyle(color: Colors.white, fontSize: 64, fontWeight: FontWeight.w700, letterSpacing: -3, height: 1)),
               const SizedBox(width: 10),
               Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(a.n == 1 ? 'repetición' : 'repeticiones', style: const TextStyle(color: Colors.white70, fontSize: 17, fontWeight: FontWeight.w700))),
             ]),
