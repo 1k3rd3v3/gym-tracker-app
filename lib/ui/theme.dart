@@ -4,18 +4,18 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBui
 import 'package:material_ui/material_ui.dart';
 
 class Palette extends ThemeExtension<Palette> {
-  final Color bg, text, muted, dim, ink, onInk, accent, ice, track, glassHi, glassLo, edge, spec, orb1, orb2, orb3;
+  final Color bg, text, muted, dim, ink, onInk, accent, ice, track, glassHi, glassLo, edge, spec, orb1, orb2, orb3, surface;
   final bool dark;
-  const Palette({required this.bg, required this.text, required this.muted, required this.dim, required this.ink, required this.onInk, required this.accent, required this.ice, required this.track, required this.glassHi, required this.glassLo, required this.edge, required this.spec, required this.orb1, required this.orb2, required this.orb3, required this.dark});
+  const Palette({required this.bg, required this.text, required this.muted, required this.dim, required this.ink, required this.onInk, required this.accent, required this.ice, required this.track, required this.glassHi, required this.glassLo, required this.edge, required this.spec, required this.orb1, required this.orb2, required this.orb3, required this.surface, required this.dark});
 
   static const darkP = Palette(
     bg: Color(0xFF060607), text: Color(0xFFF4F4F5), muted: Color(0xFFA6A6AE), dim: Color(0xFF8E8E97), ink: Color(0xFFF2F2F3), onInk: Color(0xFF0B0B0C),
-    accent: Color(0xFFFF453A), ice: Color(0xFF64D2FF), track: Color(0x17FFFFFF), glassHi: Color(0x1CFFFFFF), glassLo: Color(0x08FFFFFF), edge: Color(0x17FFFFFF), spec: Color(0x29FFFFFF),
-    orb1: Color(0x24FFFFFF), orb2: Color(0x12FFFFFF), orb3: Color(0x2BFF453A), dark: true);
+    accent: Color(0xFFFF453A), ice: Color(0xFF64D2FF), track: Color(0x14FFFFFF), glassHi: Color(0x1CFFFFFF), glassLo: Color(0x08FFFFFF), edge: Color(0x10FFFFFF), spec: Color(0x29FFFFFF),
+    orb1: Color(0x14FFFFFF), orb2: Color(0x0AFFFFFF), orb3: Color(0x1AFF453A), surface: Color(0x0BFFFFFF), dark: true);
   static const lightP = Palette(
     bg: Color(0xFFECECEE), text: Color(0xFF0B0B0C), muted: Color(0xFF55555C), dim: Color(0xFF6B6B73), ink: Color(0xFF111113), onInk: Color(0xFFFFFFFF),
-    accent: Color(0xFFD70015), ice: Color(0xFF0A84FF), track: Color(0x12000000), glassHi: Color(0xCCFFFFFF), glassLo: Color(0x66FFFFFF), edge: Color(0xA6FFFFFF), spec: Color(0xF2FFFFFF),
-    orb1: Color(0x2B000000), orb2: Color(0xFFFFFFFF), orb3: Color(0x1CD70015), dark: false);
+    accent: Color(0xFFD70015), ice: Color(0xFF0A84FF), track: Color(0x0F000000), glassHi: Color(0xCCFFFFFF), glassLo: Color(0x66FFFFFF), edge: Color(0x14000000), spec: Color(0xF2FFFFFF),
+    orb1: Color(0x1A000000), orb2: Color(0xFFFFFFFF), orb3: Color(0x12D70015), surface: Color(0xB8FFFFFF), dark: false);
 
   @override
   Palette copyWith() => this;

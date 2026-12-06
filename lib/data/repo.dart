@@ -5,12 +5,12 @@ import 'package:sqflite_common/sqlite_api.dart';
 import 'db_factory.dart';
 import 'models.dart';
 
-const schemaVersion = 1;
+const schemaVersion = 2;
 const _schema = [
   '''CREATE TABLE profile(id TEXT PRIMARY KEY, name TEXT, sex TEXT, goal TEXT, split TEXT, theme TEXT, birth_year INTEGER, bench_reps INTEGER, height_cm REAL, db_increment REAL, db_min REAL, db_max REAL,
      weight_kg REAL, bench_kg REAL, goal_weight_kg REAL, bench_goal_kg REAL, training_months INTEGER, days TEXT, terms_at TEXT, camera_at TEXT, pin_hash TEXT, pin_salt TEXT, created_at TEXT,
-     voice INTEGER, count_voice INTEGER, show_camera_image INTEGER, updated_at TEXT, deleted INTEGER DEFAULT 0)''',
-  'CREATE TABLE routine(id TEXT PRIMARY KEY, name TEXT NOT NULL, notes TEXT, position INTEGER, updated_at TEXT, deleted INTEGER DEFAULT 0)',
+     voice INTEGER, count_voice INTEGER, show_camera_image INTEGER, updated_at TEXT, deleted INTEGER DEFAULT 0, equipment TEXT, bar_kg REAL, bar_inc REAL, machine_inc REAL, cable_inc REAL, weekly_goal INTEGER)''',
+  'CREATE TABLE routine(id TEXT PRIMARY KEY, name TEXT NOT NULL, notes TEXT, position INTEGER, updated_at TEXT, deleted INTEGER DEFAULT 0, folder TEXT)',
   '''CREATE TABLE routine_exercise(id TEXT PRIMARY KEY, routine_id TEXT NOT NULL REFERENCES routine(id) ON DELETE CASCADE, exercise TEXT NOT NULL, position INTEGER, sets INTEGER, rep_min INTEGER, rep_max INTEGER,
      rir INTEGER, rest_s INTEGER, superset INTEGER, notes TEXT, updated_at TEXT, deleted INTEGER DEFAULT 0)''',
   'CREATE TABLE workout(id TEXT PRIMARY KEY, routine_id TEXT, name TEXT, started_at TEXT NOT NULL, ended_at TEXT, srpe REAL, notes TEXT, status TEXT, updated_at TEXT, deleted INTEGER DEFAULT 0)',
@@ -19,11 +19,20 @@ const _schema = [
   'CREATE TABLE body(date TEXT PRIMARY KEY, weight_kg REAL, waist_cm REAL, bodyfat REAL, updated_at TEXT, deleted INTEGER DEFAULT 0)',
   'CREATE TABLE checkin(date TEXT PRIMARY KEY, sleep INTEGER, energy INTEGER, soreness INTEGER, joints INTEGER, updated_at TEXT, deleted INTEGER DEFAULT 0)',
   'CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT, updated_at TEXT, deleted INTEGER DEFAULT 0)',
+  'CREATE TABLE custom_exercise(name TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at TEXT, deleted INTEGER DEFAULT 0)',
   'CREATE INDEX ix_set_workout ON workout_set(workout_id)',
   'CREATE INDEX ix_set_exercise ON workout_set(exercise)',
   'CREATE INDEX ix_workout_started ON workout(started_at)',
 ];
-const syncTables = {'profile': 'id', 'routine': 'id', 'routine_exercise': 'id', 'workout': 'id', 'workout_set': 'id', 'body': 'date', 'checkin': 'date', 'kv': 'k'};
+const syncTables = {'profile': 'id', 'routine': 'id', 'routine_exercise': 'id', 'workout': 'id', 'workout_set': 'id', 'body': 'date', 'checkin': 'date', 'kv': 'k', 'custom_exercise': 'name'};
+/// Migraciones: cada versión añade columnas o tablas sin perder datos.
+const _migrations = <int, List<String>>{
+  2: [
+    'ALTER TABLE profile ADD COLUMN equipment TEXT', 'ALTER TABLE profile ADD COLUMN bar_kg REAL', 'ALTER TABLE profile ADD COLUMN bar_inc REAL', 'ALTER TABLE profile ADD COLUMN machine_inc REAL',
+    'ALTER TABLE profile ADD COLUMN cable_inc REAL', 'ALTER TABLE profile ADD COLUMN weekly_goal INTEGER', 'ALTER TABLE routine ADD COLUMN folder TEXT',
+    'CREATE TABLE IF NOT EXISTS custom_exercise(name TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at TEXT, deleted INTEGER DEFAULT 0)',
+  ],
+};
 
 /// Actualiza la fila si existe y si no la inserta. (INSERT OR REPLACE borraría la fila antes de insertarla y,
 /// con ON DELETE CASCADE, también sus hijos: por ejemplo, todas las series de un entreno.)
@@ -38,11 +47,17 @@ class Repo {
   Repo(this.db);
 
   static Future<Repo> open({String name = 'gymtracker.db'}) async => Repo(await openAppDatabase(name, options()));
-  static OpenDatabaseOptions options({bool singleInstance = true}) => OpenDatabaseOptions(version: schemaVersion, singleInstance: singleInstance, onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'), onCreate: (db, v) async { for (final s in _schema) { await db.execute(s); } });
+  static OpenDatabaseOptions options({bool singleInstance = true}) => OpenDatabaseOptions(version: schemaVersion, singleInstance: singleInstance, onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'), onCreate: (db, v) async { for (final s in _schema) { await db.execute(s); } },
+      onUpgrade: (db, from, to) async { for (var v = from + 1; v <= to; v++) { for (final s in _migrations[v] ?? const <String>[]) { await db.execute(s); } } });
 
   // ── Perfil ──
   Future<Profile?> profile() async { final r = await db.query('profile', where: "id = 'me' AND deleted = 0"); return r.isEmpty ? null : Profile.fromMap(r.first); }
   Future<void> saveProfile(Profile p) => upsert(db, 'profile', p.toMap());
+
+  // ── Ejercicios propios ──
+  Future<List<Map<String, dynamic>>> customExercises() async => [for (final r in await db.query('custom_exercise', where: 'deleted = 0')) (jsonDecode(r['json'] as String) as Map).cast<String, dynamic>()];
+  Future<void> saveCustomExercise(String name, String json) => upsert(db, 'custom_exercise', {'name': name, 'json': json, 'updated_at': nowIso(), 'deleted': 0});
+  Future<void> deleteCustomExercise(String name) => db.update('custom_exercise', {'deleted': 1, 'updated_at': nowIso()}, where: 'name = ?', whereArgs: [name]);
 
   // ── Clave-valor ──
   Future<String?> kv(String k) async { final r = await db.query('kv', where: 'k = ? AND deleted = 0', whereArgs: [k]); return r.isEmpty ? null : r.first['v'] as String?; }
@@ -116,7 +131,7 @@ class Repo {
     });
     return n;
   }
-  Future<String> exportJson() async => jsonEncode({'app': 'gym-tracker-flutter', 'schema': schemaVersion, 'exportado': nowIso(), 'tablas': await dump()});
+  Future<String> exportJson() async => jsonEncode({'app': 'techlift', 'schema': schemaVersion, 'exportado': nowIso(), 'tablas': await dump()});
   Future<void> purge() => db.transaction((tx) async { for (final t in syncTables.keys) { await tx.delete(t, where: 'deleted = 1'); } });
   Future<void> wipe() => db.transaction((tx) async { for (final t in syncTables.keys) { await tx.delete(t); } });
 }

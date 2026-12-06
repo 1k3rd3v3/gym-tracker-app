@@ -5,6 +5,8 @@ import '../../data/library.dart';
 import '../../data/models.dart';
 import '../../science/splits.dart';
 import '../../science/training.dart';
+import '../widgets/tracking.dart';
+import 'library_page.dart';
 import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
@@ -23,6 +25,12 @@ class PlanPage extends StatelessWidget {
     return PageBody(children: [
       PageHeader('Plan', sub: '${p.level.label} · ${levelRx[p.level]!.weeklyTarget} series por músculo y semana'),
       const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: Glass(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExerciseLibraryPage())), padding: const EdgeInsets.all(14), child: Row(children: [const Icon(Icons.menu_book_rounded), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Biblioteca', style: T.b(context)), Text('${library.length} ejercicios', style: T.muted(context, 12))]))]))),
+        const SizedBox(width: 10),
+        Expanded(child: Glass(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AchievementsPage())), padding: const EdgeInsets.all(14), child: Row(children: [const Icon(Icons.emoji_events_outlined), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Logros', style: T.b(context)), Text('Racha y medallas', style: T.muted(context, 12))]))]))),
+      ]),
+      const SizedBox(height: 12),
       Glass(onTap: () => _changeSplit(context), child: Row(children: [
         Container(width: 46, height: 46, decoration: BoxDecoration(color: pal.track, borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.view_week_rounded)),
         const SizedBox(width: 12),

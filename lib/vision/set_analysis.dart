@@ -13,15 +13,15 @@ double? _med(List<double> a) { if (a.isEmpty) return null; final s = [...a]..sor
 
 class SetAnalysis {
   final int n; final double? best, last, vl, rir, rirLo, rirHi, romCv, eccMean, conMean, powerMean; final double conf;
-  final List<String> notes; final List<RepInfo> reps;
-  const SetAnalysis({required this.n, this.best, this.last, this.vl, this.rir, this.rirLo, this.rirHi, this.romCv, this.eccMean, this.conMean, this.powerMean, this.conf = 0, this.notes = const [], this.reps = const []});
+  final List<String> notes; final List<RepInfo> reps; final Map<String, dynamic>? verification;
+  const SetAnalysis({this.verification, required this.n, this.best, this.last, this.vl, this.rir, this.rirLo, this.rirHi, this.romCv, this.eccMean, this.conMean, this.powerMean, this.conf = 0, this.notes = const [], this.reps = const []});
   double? get rpe => rir == null ? null : (10 - rir!).clamp(5.0, 10.0);
-  Map<String, dynamic> toJson() => {'n': n, 'vl': vl, 'rir': rir, 'rpe': rpe, 'conf': conf, 'reps': [for (final r in reps) r.toJson()], 'notas': notes};
+  Map<String, dynamic> toJson() => {'n': n, 'vl': vl, 'rir': rir, 'rpe': rpe, 'conf': conf, 'reps': [for (final r in reps) r.toJson()], 'notas': notes, 'verificacion': ?verification};
 }
 
-SetAnalysis analyzeSet(List<RepInfo> reps, {required bool compound, int rirTarget = 1}) {
+SetAnalysis analyzeSet(List<RepInfo> reps, {required bool compound, int rirTarget = 1, Map<String, dynamic>? verification}) {
   final n = reps.length;
-  if (n == 0) return const SetAnalysis(n: 0, notes: ['No se ha contado ninguna repetición válida.']);
+  if (n == 0) return SetAnalysis(n: 0, notes: const ['No se ha contado ninguna repetición válida.'], verification: verification);
   final v = reps.map((r) => r.mcv).where((x) => x > 0).toList();
   final notes = <String>[];
   double? best, last, vl, rir, lo, hi; var conf = 0.0;
@@ -51,7 +51,7 @@ SetAnalysis analyzeSet(List<RepInfo> reps, {required bool compound, int rirTarge
   if (vl != null && vl < 0.1 && n >= 6) notes.add('Velocidad casi constante: probablemente te quedaban bastantes repeticiones. Sube carga o acércate más al fallo.');
   if (vl != null && vl >= 0.4) notes.add('Gran caída de velocidad (−${(vl * 100).round()} %): muy cerca del fallo. Bien para hipertrofia; vigila la técnica.');
   if (notes.isEmpty) notes.add('Repeticiones consistentes. Buena serie.');
-  return SetAnalysis(n: n, best: best, last: last, vl: vl, rir: rir, rirLo: lo, rirHi: hi, romCv: romCv, eccMean: eccMean, conMean: conMean, powerMean: powerMean, conf: conf, notes: notes, reps: reps);
+  return SetAnalysis(n: n, best: best, last: last, vl: vl, rir: rir, rirLo: lo, rirHi: hi, romCv: romCv, eccMean: eccMean, conMean: conMean, powerMean: powerMean, conf: conf, notes: notes, reps: reps, verification: verification);
 }
 
 /// Consejo en vivo tras cada repetición: «sigue», «cerca» o «para» según la pérdida de velocidad y el recorrido.

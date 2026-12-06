@@ -4,7 +4,7 @@
 
 Última actualización: 2026-12-05
 
-Responsable: tú mismo. Gym Tracker no tiene servidores ni cuentas: no recibimos ni vemos ninguno de tus datos.
+Responsable: tú mismo. TechLift no tiene servidores ni cuentas: no recibimos ni vemos ninguno de tus datos.
 
 1. Qué datos se guardan y dónde
 • Perfil: nombre o apodo, sexo, año de nacimiento, estatura, peso, experiencia, mancuernas disponibles y objetivos.

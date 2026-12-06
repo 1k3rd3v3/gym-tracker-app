@@ -34,7 +34,7 @@ class _LockPageState extends State<LockPage> {
     final s = AppScope.of(context);
     return Scaffold(body: GlassBackground(child: SafeArea(child: Center(child: SingleChildScrollView(child: Column(children: [
       const Icon(Icons.lock_rounded, size: 34), const SizedBox(height: 12),
-      Text(s.profile?.name.isNotEmpty == true ? 'Hola, ${s.profile!.name}' : 'Gym Tracker', style: T.h1(context)), const SizedBox(height: 6),
+      Text(s.profile?.name.isNotEmpty == true ? 'Hola, ${s.profile!.name}' : 'TechLift', style: T.h1(context)), const SizedBox(height: 6),
       Text(err ? 'PIN incorrecto' : 'Introduce tu PIN', style: T.muted(context, 15)), const SizedBox(height: 26),
       PinPad(value: pin, error: err, onChanged: (v) {
         setState(() { pin = v; err = false; });

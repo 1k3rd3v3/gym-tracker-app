@@ -37,6 +37,7 @@ class SetResultPage extends StatelessWidget {
               if (a.rir != null) Pill('En reserva ≈ ${a.rirLo!.round()}–${a.rirHi!.round()}', onHero: true),
               if (a.vl != null) Pill('Pérdida de velocidad ${(a.vl! * 100).round()} %', onHero: true),
               if (ignored > 0) Pill('$ignored movimientos ignorados', onHero: true),
+              if (a.verification?['certeza'] != null) Pill('Certeza ${a.verification!['certeza']} %', icon: Icons.verified_rounded, onHero: true),
             ]),
             if (a.rir != null) ...[const SizedBox(height: 10), Text(a.conf >= 0.5 ? 'Estimación por la caída de velocidad entre repeticiones.' : 'Estimación orientativa: con pocas reps o velocidad estable es menos precisa.', style: const TextStyle(color: Colors.white60, fontSize: 12.5))],
           ]))),

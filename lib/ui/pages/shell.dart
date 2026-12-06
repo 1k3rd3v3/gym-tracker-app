@@ -110,7 +110,7 @@ class _Rail extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal; final s = AppScope.of(context);
     return Container(width: 230, decoration: BoxDecoration(color: p.dark ? const Color(0xFF0C0C0E) : const Color(0xFFF2F2F4), border: Border(right: BorderSide(color: p.edge))), child: SafeArea(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Gym Tracker', style: T.h2(context)), const SizedBox(height: 24),
+      Text('TechLift', style: T.h2(context)), const SizedBox(height: 24),
       SizedBox(width: double.infinity, child: Btn(s.active != null ? 'Volver al entreno' : 'Entrenar', icon: Icons.fitness_center_rounded, danger: s.active != null, onTap: () => openTraining(context))),
       const SizedBox(height: 18),
       for (var i = 0; i < _items.length; i++) Padding(padding: const EdgeInsets.only(bottom: 4), child: Press(onTap: () => onSelect(i), semantics: _items[i].$3, child: AnimatedContainer(duration: const Duration(milliseconds: 160), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), decoration: BoxDecoration(color: i == tab ? p.track : Colors.transparent, borderRadius: BorderRadius.circular(14)),

@@ -128,13 +128,27 @@ const levelRx = {
   Level.avanzado: LevelRx(1.25, 1, 0, 18, 5, 'Más volumen y muy cerca del fallo (0–1 en reserva): un avanzado necesita más estímulo para seguir creciendo; descarga más frecuente.'),
 };
 
-/// Genera las rutinas de una división ajustadas a tu nivel (series, RIR, descansos y rangos de repeticiones).
+/// Elige para un hueco del plan el mejor ejercicio disponible con tu equipo: mismo patrón y músculo, prioridad a
+/// la misma zona (p. ej., pectoral superior) y a la puntuación basada en la evidencia; evita repetir en el bloque.
+Exercise? pickExercise(Exercise base, Profile p, Set<String> used) {
+  final gear = p.gear;
+  double rank(Exercise e) => e.score + (e.target == base.target ? 0.5 : 0) + (e.compound == base.compound ? 0.3 : -1) + (used.contains(e.name) ? -0.8 : 0);
+  final pool = library.where((e) => e.pattern == base.pattern && e.group == base.group && !e.timed && gear.contains(e.equipment)).toList()..sort((a, b) => rank(b).compareTo(rank(a)));
+  if (pool.isNotEmpty) return pool.first;
+  final alt = library.where((e) => e.group == base.group && e.compound == base.compound && !e.timed && gear.contains(e.equipment)).toList()..sort((a, b) => rank(b).compareTo(rank(a)));
+  return alt.isEmpty ? null : alt.first;
+}
+
+/// Genera las rutinas de una división ajustadas a tu nivel (series, RIR, descansos y rangos de repeticiones)
+/// y a tu equipo (elige el mejor ejercicio disponible para cada hueco).
 List<Routine> generateRoutines(SplitTemplate t, Profile p) {
-  final rx = levelRx[p.level]!; final out = <Routine>[];
+  final rx = levelRx[p.level]!; final out = <Routine>[]; final used = <String>{};
   for (var i = 0; i < t.days.length; i++) {
-    final d = t.days[i]; final r = Routine(name: d.name, position: i);
+    final d = t.days[i]; final r = Routine(name: d.name, position: i); final inDay = <String>{};
     for (var j = 0; j < d.slots.length; j++) {
-      final s = d.slots[j]; final ex = exerciseByName(s.ex); if (ex == null) continue;
+      final s = d.slots[j]; final base = exerciseByName(s.ex); if (base == null) continue;
+      final ex = pickExercise(base, p, {...used, ...inDay}); if (ex == null || inDay.contains(ex.name)) continue;
+      used.add(ex.name); inDay.add(ex.name);
       final sets = (s.sets * rx.setMult).round().clamp(2, 5);
       // Novatos: rango alto en los compuestos (más técnica y menos carga); avanzados: el rango completo del ejercicio.
       final lo = p.level == Level.novato && ex.compound ? (ex.repMin + 2).clamp(6, 12) : ex.repMin;

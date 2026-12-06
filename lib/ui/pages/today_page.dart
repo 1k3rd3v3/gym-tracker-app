@@ -11,6 +11,9 @@ import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/glass.dart';
+import '../../science/progress.dart';
+import '../widgets/body_map.dart';
+import '../widgets/tracking.dart';
 import 'progress_page.dart';
 import 'shell.dart';
 
@@ -35,12 +38,13 @@ class TodayPage extends StatelessWidget {
     final grid = [for (var i = 29; i >= 0; i--) DateTime(now.year, now.month, now.day).subtract(Duration(days: i))];
     final wt = weightTrend(s.body);
     final ins = s.todayInsights;
-    return PageBody(children: [
-      PageHeader(greeting(), sub: cap(dayLong(now)), trailing: Press(onTap: () { p.theme = pal.dark ? 'light' : 'dark'; s.saveProfile(p); }, semantics: 'Cambiar tema',
-        child: Container(width: 46, height: 46, decoration: BoxDecoration(color: pal.track, borderRadius: BorderRadius.circular(15), border: Border.all(color: pal.edge)), child: Icon(pal.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 21)))),
-      const SizedBox(height: 8),
-      _hero(context, s),
+    final hidden = s.todayHidden; final heat = muscleHeat(s.flat, p.level); final rec = recovering(s.flat);
+    final sections = <String, List<Widget>>{
+      'racha': [const SizedBox(height: 12), const StreakCard()],
+      'diario': [
       if (s.todayCheckin == null) ...[const SizedBox(height: 12), const CheckinCard()],
+      ],
+      'para_ti': [
       if (ins.isNotEmpty) ...[
         const SectionTitle('Para ti'),
         Glass(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Column(children: [for (var i = 0; i < ins.length && i < 3; i++) ...[
@@ -52,6 +56,16 @@ class TodayPage extends StatelessWidget {
           ])),
         ]])),
       ],
+      ],
+      'mapa': [
+        const SectionTitle('Músculos esta semana'),
+        Glass(onTap: () => onTab(1), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          BodyMap(heat: heat, height: 200),
+          const SizedBox(height: 8),
+          Text(rec.isEmpty ? 'Más intenso = más series respecto a tu objetivo semanal. En rojo, por encima del máximo.' : 'Recuperando (entrenados en 48 h): ${rec.join(', ').toLowerCase()}.', style: T.muted(context, 12)),
+        ])),
+      ],
+      'constancia': [
       const SectionTitle('Constancia'),
       Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CardHead(Icons.calendar_month_rounded, 'Últimos 30 días', trailing: Text(streak > 0 ? 'racha $streak ${streak == 1 ? 'semana' : 'semanas'}' : '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: streak >= 4 ? pal.accent : pal.muted))),
@@ -60,6 +74,8 @@ class TodayPage extends StatelessWidget {
         const SizedBox(height: 12),
         ConsistencyGrid(days: grid, trained: trained, plannedWeekdays: p.days.toSet(), everyOther: splitById(p.split).everyOtherDay),
       ])),
+      ],
+      'volumen': [
       const SectionTitle('Carga y recuperación'),
       Glass(padding: EdgeInsets.zero, onTap: () => onTab(1), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 6), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -69,7 +85,8 @@ class TodayPage extends StatelessWidget {
         ])),
         MiniArea(values: volW, height: 92),
       ])),
-      const SizedBox(height: 12),
+      ],
+      'semana': [const SizedBox(height: 12),
       Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CardHead(Icons.bar_chart_rounded, 'Esta semana', sub: 'Repeticiones por día', trailing: repsPrev > 0 ? Text('${repsNow >= repsPrev ? '+' : '−'}${((repsNow - repsPrev).abs() / repsPrev * 100).round()} %', style: T.b(context, 13)) : null),
         const SizedBox(height: 8),
@@ -77,6 +94,8 @@ class TodayPage extends StatelessWidget {
         const SizedBox(height: 10),
         DayBars(values: reps7, labels: const ['L', 'M', 'X', 'J', 'V', 'S', 'D'], highlight: now.weekday - 1),
       ])),
+      ],
+      'progreso': [
       const SectionTitle('Progreso'),
       IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: Glass(onTap: () => onTab(1), padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -103,6 +122,16 @@ class TodayPage extends StatelessWidget {
           Padding(padding: const EdgeInsets.fromLTRB(14, 6, 14, 12), child: Text(p.goalWeightKg == null || wt.isEmpty ? 'Sin objetivo' : (p.goalWeightKg! - wt.last.$3).abs() < 0.3 ? 'En tu objetivo' : '${n1((p.goalWeightKg! - wt.last.$3).abs())} kg por ${p.goalWeightKg! > wt.last.$3 ? 'ganar' : 'perder'}', style: T.muted(context, 12))),
         ]))),
       ])),
+      ],
+    };
+    return PageBody(children: [
+      PageHeader(greeting(), sub: cap(dayLong(now)), trailing: Press(onTap: () { p.theme = pal.dark ? 'light' : 'dark'; s.saveProfile(p); }, semantics: 'Cambiar tema',
+        child: Container(width: 46, height: 46, decoration: BoxDecoration(color: pal.track, borderRadius: BorderRadius.circular(15), border: Border.all(color: pal.edge)), child: Icon(pal.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, size: 21)))),
+      const SizedBox(height: 8),
+      _hero(context, s),
+      for (final id in s.todayOrder) if (!hidden.contains(id)) ...?sections[id],
+      const SizedBox(height: 18),
+      Center(child: TextButton.icon(onPressed: () => showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => TodayWidgetsSheet(order: s.todayOrder, hidden: hidden, onSave: s.setTodayWidgets)), icon: const Icon(Icons.tune_rounded, size: 18), label: const Text('Personalizar Hoy'))),
     ]);
   }
 

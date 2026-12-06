@@ -8,8 +8,8 @@ class LegalDoc { final String id, title, summary, body; const LegalDoc(this.id, 
 const terms = LegalDoc('terminos', 'Términos de uso', 'Uso personal, sin garantías, bajo tu responsabilidad.', '''
 Última actualización: $legalVersion
 
-1. Qué es Gym Tracker
-Gym Tracker es una herramienta personal de registro y planificación de entrenamiento de fuerza con mancuernas y banco. Incluye cálculos basados en literatura científica y, de forma opcional, análisis del movimiento con la cámara. Es software de código abierto distribuido con licencia MIT.
+1. Qué es TechLift
+TechLift es una herramienta personal de registro y planificación de entrenamiento de fuerza con mancuernas y banco. Incluye cálculos basados en literatura científica y, de forma opcional, análisis del movimiento con la cámara. Es software de código abierto distribuido con licencia MIT.
 
 2. No es un servicio médico ni un entrenador profesional
 La app no es un producto sanitario ni sustituye el consejo de un médico, fisioterapeuta o entrenador titulado. Las cargas, volúmenes, repeticiones en reserva, velocidades y notas de técnica son estimaciones orientativas que pueden ser inexactas. Tú decides qué peso levantas y cómo entrenas.
@@ -42,7 +42,7 @@ Se aplica la legislación española y la normativa de la Unión Europea, sin per
 const privacy = LegalDoc('privacidad', 'Política de privacidad', 'Sin servidores, sin anuncios, sin rastreo. Las imágenes de la cámara nunca se guardan.', '''
 Última actualización: $legalVersion
 
-Responsable: tú mismo. Gym Tracker no tiene servidores ni cuentas: no recibimos ni vemos ninguno de tus datos.
+Responsable: tú mismo. TechLift no tiene servidores ni cuentas: no recibimos ni vemos ninguno de tus datos.
 
 1. Qué datos se guardan y dónde
 • Perfil: nombre o apodo, sexo, año de nacimiento, estatura, peso, experiencia, mancuernas disponibles y objetivos.

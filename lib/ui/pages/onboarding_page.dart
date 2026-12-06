@@ -10,6 +10,7 @@ import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/dumbbell.dart';
 import '../widgets/glass.dart';
+import 'equipment_page.dart';
 import 'legal_page.dart';
 import 'split_picker.dart';
 
@@ -28,7 +29,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final name = TextEditingController();
   static const steps = 6;
 
-  bool get canNext => switch (step) { 0 => okTerms && okHealth && okAge, _ => true };
+  bool get canNext => true;
   void go(int d) {
     FocusScope.of(context).unfocus();
     final n = (step + d).clamp(0, steps - 1);
@@ -53,7 +54,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         const SizedBox(width: 48),
       ])),
       Expanded(child: PageView(controller: pc, physics: const NeverScrollableScrollPhysics(), children: [_welcome(), _you(), _dumbbells(), _bench(), _days(), _summary()])),
-      Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 14), child: SizedBox(width: double.infinity, child: Btn(step == steps - 1 ? 'Crear mi plan' : step == 0 ? 'Aceptar y empezar' : 'Siguiente', icon: step == steps - 1 ? Icons.check_rounded : Icons.arrow_forward_rounded, onTap: canNext ? (step == steps - 1 ? finish : () => go(1)) : null))),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 14), child: SizedBox(width: double.infinity, child: Btn(step == steps - 1 ? 'Crear mi plan' : step == 0 ? 'Empezar' : 'Siguiente', icon: step == steps - 1 ? Icons.check_rounded : Icons.arrow_forward_rounded, onTap: canNext ? (step == steps - 1 ? finish : () => go(1)) : null))),
     ]))))));
   }
 
@@ -69,18 +70,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Widget _link(String text, LegalDoc d) => GestureDetector(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LegalPage(doc: d))), child: Text(text, style: T.body(context).copyWith(decoration: TextDecoration.underline, fontWeight: FontWeight.w700)));
 
-  Widget _welcome() => _page('Gym Tracker', 'Entrena como un avanzado desde el primer día: el plan se adapta a ti y la cámara cuenta y corrige tus repeticiones.', [
+  Widget _welcome() => _page('TechLift', 'Entrena como un avanzado desde el primer día: el plan se adapta a ti y la cámara cuenta y corrige tus repeticiones.', [
     Glass(child: Column(children: [
       _feat(Icons.auto_graph_rounded, 'Plan basado en la ciencia', 'Cargas, volumen y descargas calculados para tu nivel con literatura reciente.'),
       _feat(Icons.accessibility_new_rounded, 'Visión artificial', 'Cuenta solo las repeticiones reales, mide la velocidad y te dice cuándo parar.'),
       _feat(Icons.lock_outline_rounded, 'Tus datos, en tu dispositivo', 'Sin cuentas, sin servidores y sin anuncios. Las imágenes nunca se guardan.'),
     ])),
     const SizedBox(height: 18),
-    _check(okTerms, (v) => setState(() => okTerms = v), Wrap(children: [Text('He leído y acepto los ', style: T.body(context)), _link('Términos de uso', terms), Text(' y la ', style: T.body(context)), _link('Política de privacidad', privacy), Text('.', style: T.body(context))])),
-    _check(okHealth, (v) => setState(() => okHealth = v), Wrap(children: [Text('He leído el ', style: T.body(context)), _link('Aviso de salud', health), Text(': entreno bajo mi responsabilidad y consultaré a un médico si tengo dudas.', style: T.body(context))])),
-    _check(okAge, (v) => setState(() => okAge = v), Text('Tengo 16 años o más.', style: T.body(context))),
     const SizedBox(height: 6),
-    Text('Consentimiento para tratar en tu dispositivo datos de salud (peso, molestias) con el fin de calcular tu entrenamiento. Puedes retirarlo borrando tus datos.', style: T.muted(context, 12)),
+    Text.rich(TextSpan(style: T.muted(context, 12.5), children: [
+      const TextSpan(text: 'Al continuar aceptas los '),
+      WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: _link('Términos', terms)), const TextSpan(text: ', la '),
+      WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: _link('Privacidad', privacy)), const TextSpan(text: ' y el '),
+      WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: _link('Aviso de salud', health)), const TextSpan(text: '. Tus datos se quedan en tu dispositivo.'),
+    ])),
   ]);
   Widget _feat(IconData i, String t, String s) => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Container(width: 42, height: 42, decoration: BoxDecoration(color: context.pal.track, borderRadius: BorderRadius.circular(14)), child: Icon(i)), const SizedBox(width: 12),
@@ -114,11 +117,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
     Slider(value: v.clamp(min, max), min: min, max: max, onChanged: (x) => setState(() => on(x))),
   ]));
 
-  Widget _dumbbells() => _page('Tus mancuernas', 'Elige el salto entre pares y la más pesada. Todas las cargas se redondearán a una mancuerna que tienes.', [
-    DumbbellSetup(inc: p.dbIncrement, min: p.dbMin, max: p.dbMax, onChanged: (i, mn, mx) => setState(() { p.dbIncrement = i; p.dbMin = mn; p.dbMax = mx; })),
+  Widget _dumbbells() => _page('Tu equipo', 'La biblioteca, el plan y las cargas se adaptan a lo que tienes.', [
+    Glass(child: EquipmentEditor(p: p, onChanged: () => setState(() {}))),
+    if (p.equipment.contains('Mancuernas')) ...[const SizedBox(height: 12), Glass(child:
+    DumbbellSetup(inc: p.dbIncrement, min: p.dbMin, max: p.dbMax, onChanged: (i, mn, mx) => setState(() { p.dbIncrement = i; p.dbMin = mn; p.dbMax = mx; })))],
   ]);
 
   Widget _bench() {
+    if (!p.equipment.contains('Mancuernas')) {
+      knowsBench = false;
+      return _page('Tu fuerza', 'Sin mancuernas no necesito tu mejor serie: tu primer entreno calibra todas las cargas.', [
+        _slider('Objetivo de press (barra)', '${(p.benchGoalKg ?? 100).round()} kg', p.benchGoalKg ?? 100, 40, 180, (v) => p.benchGoalKg = (v / 5).round() * 5.0),
+      ]);
+    }
     final l = p.dumbbells; final kg = p.roundDb(p.benchKg ?? 20); final reps = p.benchReps ?? 8;
     final one = e1rm(kg, reps);
     return _page('Tu mejor serie de press', 'Press de banca plano con mancuernas: el peso de UNA mancuerna y cuántas repeticiones hiciste como máximo.', [

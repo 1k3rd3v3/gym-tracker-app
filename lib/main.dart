@@ -1,4 +1,4 @@
-// Gym Tracker · app instalable (Android, iOS, Windows, macOS, Linux y web) con SQLite, ciencia del entrenamiento
+// TechLift · app instalable (Android, iOS, Windows, macOS, Linux y web) con SQLite, ciencia del entrenamiento
 // y visión artificial en el dispositivo.
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
@@ -51,7 +51,7 @@ class GymApp extends StatelessWidget {
   const GymApp({super.key, required this.state});
   @override
   Widget build(BuildContext context) => AppScope(state: state, child: ListenableBuilder(listenable: state, builder: (context, _) => MaterialApp(
-    title: 'Gym Tracker', debugShowCheckedModeBanner: false,
+    title: 'TechLift', debugShowCheckedModeBanner: false,
     theme: buildTheme(Brightness.light), darkTheme: buildTheme(Brightness.dark), themeMode: state.themeMode,
     locale: const Locale('es'), supportedLocales: const [Locale('es'), Locale('en')],
     localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],

@@ -9,6 +9,7 @@ import '../data/repo.dart';
 import '../science/splits.dart';
 import '../science/training.dart';
 import '../sync/github_sync.dart';
+import '../ui/widgets/tracking.dart' show defaultTodayWidgets;
 
 class AppState extends ChangeNotifier {
   final Repo repo;
@@ -22,6 +23,7 @@ class AppState extends ChangeNotifier {
   Workout? active;
   bool unlocked = false;
   String? mesoStart;
+  List<String> todayOrder = [...defaultTodayWidgets]; Set<String> todayHidden = {};
   List<SetObs> _flat = [];
   List<SetObs> get flat => _flat;
 
@@ -32,6 +34,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> reload() async {
+    setCustomExercises([for (final j in await repo.customExercises()) Exercise.fromJson(j)]);
     profile = await repo.profile();
     routines = await repo.routines();
     workouts = await repo.workouts();
@@ -39,6 +42,8 @@ class AppState extends ChangeNotifier {
     checkins = await repo.checkins();
     active = workouts.where((w) => w.status == 'active').firstOrNull;
     mesoStart = await repo.kv('meso_start');
+    final tw = await repo.kv('today_widgets');
+    if (tw != null) { final j = jsonDecode(tw) as Map<String, dynamic>; final o = (j['order'] as List).cast<String>(); todayOrder = [...o.where(defaultTodayWidgets.contains), ...defaultTodayWidgets.where((x) => !o.contains(x))]; todayHidden = (j['hidden'] as List).cast<String>().toSet(); }
     unlocked = profile?.pinHash == null;
     _recompute();
     notifyListeners();
@@ -82,6 +87,14 @@ class AppState extends ChangeNotifier {
     await reload(); unlocked = true; notifyListeners();
   }
   Future<void> applySplit(SplitTemplate split) => completeOnboarding(profile!, split);
+  /// Rehace las rutinas de la división actual con el equipo actual (conserva el inicio del bloque).
+  Future<void> regeneratePlan() async {
+    final p = profile!; final keep = mesoStart;
+    for (final r in routines) { await repo.deleteRoutine(r.id); }
+    for (final r in generateRoutines(splitById(p.split), p)) { await repo.saveRoutine(r); }
+    if (keep != null) await repo.setKv('meso_start', keep);
+    await reload();
+  }
 
   static String _hash(String pin, String salt) { List<int> h = utf8.encode('$salt:$pin'); for (var i = 0; i < 20000; i++) { h = sha256.convert(h).bytes; } return base64Encode(h); }
   Future<void> setPin(String? pin) async {
@@ -91,6 +104,12 @@ class AppState extends ChangeNotifier {
   }
   bool tryUnlock(String pin) { final p = profile; if (p?.pinHash == null) return unlocked = true; final ok = _hash(pin, p!.pinSalt!) == p.pinHash; if (ok) { unlocked = true; notifyListeners(); } return ok; }
   void lock() { if (profile?.pinHash != null) { unlocked = false; notifyListeners(); } }
+
+  Future<void> setTodayWidgets(List<String> order, Set<String> hidden) async { todayOrder = order; todayHidden = hidden; notifyListeners(); await repo.setKv('today_widgets', jsonEncode({'order': order, 'hidden': hidden.toList()})); }
+
+  // ── Ejercicios propios ──
+  Future<void> saveCustomExercise(Exercise e) async { await repo.saveCustomExercise(e.name, customToJson(e)); setCustomExercises([...customExercises.where((x) => x.name != e.name), e]); notifyListeners(); }
+  Future<void> deleteCustomExercise(String name) async { await repo.deleteCustomExercise(name); setCustomExercises(customExercises.where((x) => x.name != name)); notifyListeners(); }
 
   // ── Rutinas ──
   Future<void> saveRoutine(Routine r) async { if (!routines.any((x) => x.id == r.id)) r.position = routines.length; await repo.saveRoutine(r); routines = await repo.routines(); notifyListeners(); }
@@ -156,9 +175,9 @@ class AppState extends ChangeNotifier {
   /// Importa una copia de esta app o de la versión web anterior (Gym Tracker PWA, `app: gym100`).
   Future<String> importJson(String text) async {
     final data = jsonDecode(text) as Map<String, dynamic>;
-    if (data['app'] == 'gym-tracker-flutter') { final n = await repo.merge((data['tablas'] as Map).cast<String, dynamic>()); await reload(); return '$n registros importados.'; }
+    if (data['app'] == 'techlift' || data['app'] == 'gym-tracker-flutter') { final n = await repo.merge((data['tablas'] as Map).cast<String, dynamic>()); await reload(); return '$n registros importados.'; }
     if (data['app'] == 'gym100') { final n = await _importLegacy(data); await reload(); return n; }
-    throw const FormatException('El archivo no es una copia de Gym Tracker.');
+    throw const FormatException('El archivo no es una copia de TechLift ni de Gym Tracker.');
   }
   Future<String> _importLegacy(Map<String, dynamic> d) async {
     var nw = 0, nb = 0;
@@ -199,7 +218,7 @@ class AppState extends ChangeNotifier {
 
   /// Datos de ejemplo (8 semanas con progresión realista) para ver la app llena. Solo con `?demo=1` en la web.
   Future<void> seedDemo() async {
-    final p = Profile(name: 'Demo', weightKg: 78, goalWeightKg: 82, benchKg: 28, benchReps: 8, trainingMonths: 30, days: [1, 2, 4, 5], termsAt: nowIso(), createdAt: DateTime.now().subtract(const Duration(days: 56)).toUtc().toIso8601String());
+    final p = Profile(name: 'Demo', equipment: [...equipmentList], weightKg: 78, goalWeightKg: 82, benchKg: 28, benchReps: 8, trainingMonths: 30, days: [1, 2, 4, 5], termsAt: nowIso(), createdAt: DateTime.now().subtract(const Duration(days: 56)).toUtc().toIso8601String());
     await completeOnboarding(p, splitById('ul4'));
     final rnd = (int i) => ((i * 7919) % 13) / 13.0;
     var k = 0;
@@ -209,8 +228,9 @@ class AppState extends ChangeNotifier {
         if (day.isAfter(DateTime.now())) continue;
         final rt = routines[r % routines.length]; final w = Workout(routineId: rt.id, name: rt.name, startedAt: day, endedAt: day.add(Duration(minutes: 55 + (rnd(k) * 20).round())), srpe: 7 + (rnd(k + 1) * 2).roundToDouble() / 2 * 2, status: 'done');
         for (var i = 0; i < rt.exercises.length; i++) {
-          final e = rt.exercises[i]; final base = exerciseByName(e.exercise)?.compound ?? false ? 24.0 : 10.0;
-          final kg = p.roundDb(base * (1 + 0.012 * (8 - wk)));
+          final e = rt.exercises[i]; final info = exerciseByName(e.exercise);
+          final base = switch (info?.equipment) { 'Barra' => 70.0, 'Máquina' => 60.0, 'Polea' => 30.0, 'Multipower' => 50.0, 'Peso corporal' => 0.0, _ => info?.compound ?? false ? 24.0 : 10.0 };
+          final kg = base <= 0 ? 0.0 : (roundDown(base * (1 + 0.012 * (8 - wk)), p, 0.02, info) ?? base);
           for (var sI = 0; sI < e.sets; sI++) { w.sets.add(WorkoutSet(workoutId: w.id, exercise: e.exercise, exOrder: i, setOrder: sI, kg: kg, reps: e.repMax - sI - (rnd(k + sI) * 2).round(), rir: (e.rir + (rnd(k + 2 * sI) > 0.7 ? 1 : 0)).toDouble(), done: true)); }
         }
         await repo.saveWorkout(w); k += 3;

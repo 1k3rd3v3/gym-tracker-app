@@ -4,8 +4,8 @@
 
 Última actualización: 2026-12-05
 
-1. Qué es Gym Tracker
-Gym Tracker es una herramienta personal de registro y planificación de entrenamiento de fuerza con mancuernas y banco. Incluye cálculos basados en literatura científica y, de forma opcional, análisis del movimiento con la cámara. Es software de código abierto distribuido con licencia MIT.
+1. Qué es TechLift
+TechLift es una herramienta personal de registro y planificación de entrenamiento de fuerza con mancuernas y banco. Incluye cálculos basados en literatura científica y, de forma opcional, análisis del movimiento con la cámara. Es software de código abierto distribuido con licencia MIT.
 
 2. No es un servicio médico ni un entrenador profesional
 La app no es un producto sanitario ni sustituye el consejo de un médico, fisioterapeuta o entrenador titulado. Las cargas, volúmenes, repeticiones en reserva, velocidades y notas de técnica son estimaciones orientativas que pueden ser inexactas. Tú decides qué peso levantas y cómo entrenas.

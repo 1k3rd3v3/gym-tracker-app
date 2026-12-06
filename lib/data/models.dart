@@ -29,7 +29,13 @@ class Profile {
   List<int> days; // 1 = lunes … 7 = domingo
   String? termsAt, cameraAt, pinHash, pinSalt, createdAt;
   bool voice, countVoice, showCameraImage;
-  Profile({this.name = '', this.sex = 'h', this.goal = 'hipertrofia', this.split = 'ul4', this.theme = 'dark', this.birthYear, this.benchReps, this.heightCm = 178, this.dbIncrement = 2, this.dbMin = 2, this.dbMax = 40, this.weightKg, this.benchKg, this.goalWeightKg, this.benchGoalKg = 100, this.trainingMonths = 24, List<int>? days, this.termsAt, this.cameraAt, this.pinHash, this.pinSalt, this.createdAt, this.voice = true, this.countVoice = true, this.showCameraImage = true}) : days = days ?? [1, 2, 4, 5];
+  /// Equipo disponible y saltos de carga por tipo (barra: total; máquina y polea: por placa).
+  List<String> equipment;
+  double barKg, barIncrement, machineIncrement, cableIncrement;
+  int weeklyGoal; // entrenos por semana para la racha
+  Profile({List<String>? equipment, this.barKg = 20, this.barIncrement = 2.5, this.machineIncrement = 5, this.cableIncrement = 2.5, this.weeklyGoal = 0, this.name = '', this.sex = 'h', this.goal = 'hipertrofia', this.split = 'ul4', this.theme = 'dark', this.birthYear, this.benchReps, this.heightCm = 178, this.dbIncrement = 2, this.dbMin = 2, this.dbMax = 40, this.weightKg, this.benchKg, this.goalWeightKg, this.benchGoalKg = 100, this.trainingMonths = 24, List<int>? days, this.termsAt, this.cameraAt, this.pinHash, this.pinSalt, this.createdAt, this.voice = true, this.countVoice = true, this.showCameraImage = true}) : days = days ?? [1, 2, 4, 5], equipment = equipment ?? ['Mancuernas', 'Peso corporal', 'Disco'];
+  Set<String> get gear => {...equipment, 'Peso corporal'};
+  int get goalPerWeek => weeklyGoal > 0 ? weeklyGoal : days.length;
 
   Level get level => trainingMonths < 12 ? Level.novato : trainingMonths < 36 ? Level.intermedio : Level.avanzado;
   int? get age => birthYear == null ? null : DateTime.now().year - birthYear!;
@@ -42,13 +48,16 @@ class Profile {
     'db_increment': dbIncrement, 'db_min': dbMin, 'db_max': dbMax, 'weight_kg': weightKg, 'bench_kg': benchKg, 'goal_weight_kg': goalWeightKg, 'bench_goal_kg': benchGoalKg,
     'training_months': trainingMonths, 'days': jsonEncode(days), 'terms_at': termsAt, 'camera_at': cameraAt, 'pin_hash': pinHash, 'pin_salt': pinSalt, 'created_at': createdAt ?? nowIso(),
     'voice': voice ? 1 : 0, 'count_voice': countVoice ? 1 : 0, 'show_camera_image': showCameraImage ? 1 : 0, 'updated_at': nowIso(), 'deleted': 0,
+    'equipment': jsonEncode(equipment), 'bar_kg': barKg, 'bar_inc': barIncrement, 'machine_inc': machineIncrement, 'cable_inc': cableIncrement, 'weekly_goal': weeklyGoal,
   };
   static Profile fromMap(Map<String, Object?> m) => Profile(
     name: (m['name'] ?? '') as String, sex: (m['sex'] ?? 'h') as String, goal: (m['goal'] ?? 'hipertrofia') as String, split: (m['split'] ?? 'ul4') as String, theme: (m['theme'] ?? 'dark') as String,
     birthYear: m['birth_year'] as int?, benchReps: m['bench_reps'] as int?, heightCm: _d(m['height_cm']) ?? 178, dbIncrement: _d(m['db_increment']) ?? 2, dbMin: _d(m['db_min']) ?? 2, dbMax: _d(m['db_max']) ?? 40,
     weightKg: _d(m['weight_kg']), benchKg: _d(m['bench_kg']), goalWeightKg: _d(m['goal_weight_kg']), benchGoalKg: _d(m['bench_goal_kg']) ?? 100, trainingMonths: (m['training_months'] as int?) ?? 24,
     days: m['days'] == null ? null : (jsonDecode(m['days'] as String) as List).cast<int>(), termsAt: m['terms_at'] as String?, cameraAt: m['camera_at'] as String?, pinHash: m['pin_hash'] as String?, pinSalt: m['pin_salt'] as String?,
-    createdAt: m['created_at'] as String?, voice: (m['voice'] ?? 1) == 1, countVoice: (m['count_voice'] ?? 1) == 1, showCameraImage: (m['show_camera_image'] ?? 1) == 1);
+    createdAt: m['created_at'] as String?, voice: (m['voice'] ?? 1) == 1, countVoice: (m['count_voice'] ?? 1) == 1, showCameraImage: (m['show_camera_image'] ?? 1) == 1,
+    equipment: m['equipment'] == null ? null : (jsonDecode(m['equipment'] as String) as List).cast<String>(), barKg: _d(m['bar_kg']) ?? 20, barIncrement: _d(m['bar_inc']) ?? 2.5,
+    machineIncrement: _d(m['machine_inc']) ?? 5, cableIncrement: _d(m['cable_inc']) ?? 2.5, weeklyGoal: (m['weekly_goal'] as int?) ?? 0);
 }
 
 double? _d(Object? v) => v == null ? null : (v as num).toDouble();
@@ -64,12 +73,12 @@ class RoutineExercise {
 }
 
 class Routine {
-  String id, name, notes;
+  String id, name, notes, folder;
   int position;
   List<RoutineExercise> exercises;
-  Routine({String? id, required this.name, this.notes = '', this.position = 0, List<RoutineExercise>? exercises}) : id = id ?? newId(), exercises = exercises ?? [];
-  Map<String, Object?> toMap() => {'id': id, 'name': name, 'notes': notes, 'position': position, 'updated_at': nowIso(), 'deleted': 0};
-  static Routine fromMap(Map<String, Object?> m) => Routine(id: m['id'] as String, name: m['name'] as String, notes: (m['notes'] ?? '') as String, position: (m['position'] as int?) ?? 0);
+  Routine({String? id, required this.name, this.notes = '', this.folder = '', this.position = 0, List<RoutineExercise>? exercises}) : id = id ?? newId(), exercises = exercises ?? [];
+  Map<String, Object?> toMap() => {'id': id, 'name': name, 'notes': notes, 'folder': folder, 'position': position, 'updated_at': nowIso(), 'deleted': 0};
+  static Routine fromMap(Map<String, Object?> m) => Routine(id: m['id'] as String, name: m['name'] as String, notes: (m['notes'] ?? '') as String, folder: (m['folder'] ?? '') as String, position: (m['position'] as int?) ?? 0);
   int get totalSets => exercises.fold(0, (a, e) => a + e.sets);
   int get minutes => (exercises.fold<int>(0, (a, e) => a + e.sets * (e.restS + 45)) / 60).round();
 }
@@ -85,6 +94,10 @@ class WorkoutSet {
   Map<String, Object?> toMap() => {'id': id, 'workout_id': workoutId, 'exercise': exercise, 'ex_order': exOrder, 'set_order': setOrder, 'kind': kind, 'kg': kg, 'reps': reps, 'rir': rir, 'rpe': rpe, 'done': done ? 1 : 0, 'cam_json': cam == null ? null : jsonEncode(cam), 'updated_at': nowIso(), 'deleted': 0};
   static WorkoutSet fromMap(Map<String, Object?> m) => WorkoutSet(id: m['id'] as String, workoutId: m['workout_id'] as String, exercise: m['exercise'] as String, exOrder: (m['ex_order'] as int?) ?? 0, setOrder: (m['set_order'] as int?) ?? 0, kind: (m['kind'] ?? 'normal') as String, kg: _d(m['kg']) ?? 0, reps: (m['reps'] as int?) ?? 0, rir: _d(m['rir']), rpe: _d(m['rpe']), done: m['done'] == 1, cam: m['cam_json'] == null ? null : jsonDecode(m['cam_json'] as String) as Map<String, dynamic>);
   bool get warmup => kind == 'warmup';
+  bool get drop => kind == 'drop';
+  bool get failure => kind == 'failure';
+  /// Letra de la serie como en Hevy: C (calentamiento), D (descendente), F (al fallo) o el número.
+  String label(int n) => switch (kind) { 'warmup' => 'C', 'drop' => 'D', 'failure' => 'F', _ => '$n' };
   double get rpeOrFromRir => rpe ?? (rir != null ? (10 - rir!).clamp(5, 10).toDouble() : 8);
 }
 

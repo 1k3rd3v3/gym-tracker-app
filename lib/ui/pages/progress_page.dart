@@ -5,6 +5,10 @@ import '../../data/library.dart';
 import '../../data/models.dart';
 import '../../science/training.dart';
 import '../../state/app_state.dart';
+import '../../science/progress.dart';
+import '../widgets/body_map.dart';
+import '../widgets/tracking.dart';
+import 'library_page.dart';
 import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
@@ -39,6 +43,12 @@ class _ProgressPageState extends State<ProgressPage> {
     final weeks = loadWeeks(s.workouts, n: 8);
     final m4 = muscleSets(flat, addDays(hoy, -27), hoy);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle('Mapa muscular', trailing: Text('últimos 7 días', style: T.muted(context, 12))),
+      Glass(child: Column(children: [
+        BodyMap(heat: muscleHeat(flat, p.level), height: 230, onTap: (m) => Navigator.push(context, MaterialPageRoute(builder: (_) => ExerciseLibraryPage(initialGroup: m)))),
+        const SizedBox(height: 6),
+        Text('Toca un músculo para ver sus mejores ejercicios.', style: T.muted(context, 12)),
+      ])),
       SectionTitle('Equilibrio muscular', trailing: Text('últimas 4 semanas', style: T.muted(context, 12))),
       Glass(child: Column(children: [
         MuscleRadar(groups: radarGroups, done: [for (final g in radarGroups) rad[g]!], planned: [for (final g in radarGroups) planned[g]! / target]),
@@ -135,7 +145,10 @@ class HistoryList extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppScope.of(context); final done = s.done; final pal = context.pal;
     if (done.isEmpty) return Padding(padding: const EdgeInsets.only(top: 16), child: Glass(child: Text('Aún no hay entrenos. Cuando termines el primero aparecerá aquí, y podrás editarlo o borrarlo.', style: T.muted(context))));
-    final out = <Widget>[]; String? month;
+    final out = <Widget>[
+      SectionTitle('Calendario', trailing: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AchievementsPage())), child: const Text('Logros'))),
+      Glass(child: HeatCalendar(volume: dailyVolume(done))),
+    ]; String? month;
     for (final w in done) {
       final m = monthYear(w.startedAt);
       if (m != month) { month = m; out.add(SectionTitle(m, trailing: Text('${done.where((x) => monthYear(x.startedAt) == m).length} entrenos', style: T.muted(context, 12)))); }

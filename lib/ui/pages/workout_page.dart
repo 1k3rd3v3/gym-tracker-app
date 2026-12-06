@@ -2,6 +2,7 @@
 // vez, peso con la mancuerna interactiva, check que lanza el descanso y reajusta las cargas, cámara por
 // ejercicio, añadir/quitar series y ejercicios, y cierre con el RPE de la sesión.
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../data/library.dart';
@@ -14,7 +15,7 @@ import '../theme.dart';
 import '../widgets/dumbbell.dart';
 import '../widgets/glass.dart';
 import 'camera_page.dart';
-import 'exercise_picker.dart';
+import 'library_page.dart';
 import 'set_result_page.dart';
 
 class WorkoutPage extends StatefulWidget {
@@ -60,23 +61,65 @@ class _WorkoutPageState extends State<WorkoutPage> {
     return const [];
   }
 
+  /// Récord de la serie frente a tu historial (más peso, mejor 1RM estimado, mejor serie o más reps con ese peso).
+  String? _pr(WorkoutSet st) {
+    if (st.warmup || !st.done || st.reps <= 0) return null;
+    final hist = AppScope.read(context).flat.where((o) => o.exercise == st.exercise && o.day.compareTo(w.day) < 0).toList();
+    if (hist.isEmpty) return null;
+    final rir = st.rir ?? 2;
+    if (st.kg > 0 && st.kg > hist.map((o) => o.kg).reduce(math.max)) return 'Más peso';
+    if (st.kg > 0 && e1rm(st.kg, st.reps, rir) > hist.map((o) => o.e).reduce(math.max) * 1.001) return 'Mejor 1RM';
+    if (st.kg > 0 && st.kg * st.reps > hist.map((o) => o.kg * o.reps).reduce(math.max)) return 'Mejor serie';
+    final same = hist.where((o) => o.kg >= st.kg);
+    if (same.isNotEmpty && st.reps > same.map((o) => o.reps).reduce(math.max)) return 'Más reps';
+    return null;
+  }
+
   Future<void> _toggleDone(WorkoutSet st) async {
     HapticFeedback.mediumImpact();
     setState(() { st.done = !st.done; if (st.done && st.reps == 0) st.reps = _plan(st.exercise)?.repMin ?? 8; });
+    if (st.done) { final pr = _pr(st); if (pr != null) { HapticFeedback.heavyImpact(); toast(context, 'Récord · $pr en ${st.exercise}'); } }
     if (st.done && !widget.editing) {
       final s = AppScope.read(context); final re = _plan(st.exercise);
       if (re != null && !st.warmup) s.autoregulate(w, st.exercise, s.prescriptionFor(re));
+      final same = _setsOf(st.exOrder); final i = same.indexOf(st); final next = i >= 0 && i + 1 < same.length ? same[i + 1] : null;
+      // Como en Hevy: sin descanso antes de una serie descendente ni entre ejercicios de una superserie.
+      if (next?.drop ?? false) { _changed(); return; }
+      if ((re?.superset ?? false) || (_linkedFromPrev(st.exOrder) && next == null)) { if (re?.superset ?? false) toast(context, 'Superserie: pasa al siguiente ejercicio'); _changed(); if (re?.superset ?? false) return; }
       final rest = st.warmup ? 60 : re == null ? 120 : restFor(re, s.profile!);
       setState(() { restLeft = rest; restTotal = rest; restEx = st.exercise; });
     }
     _changed();
   }
+  bool _linkedFromPrev(int order) { final o = _orders; final i = o.indexOf(order); if (i <= 0) return false; final prev = _setsOf(o[i - 1]); return prev.isNotEmpty && (_plan(prev.first.exercise)?.superset ?? false); }
+
+  Future<void> _setKind(WorkoutSet st) async {
+    final k = await showModalBottomSheet<String>(context: context, builder: (c) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Tipo de serie', style: T.h2(c)), const SizedBox(height: 8),
+      for (final (k, l, d) in const [('warmup', 'C · Calentamiento', 'No cuenta para el volumen ni los récords'), ('normal', 'Normal', 'Serie de trabajo'), ('failure', 'F · Al fallo', 'Hasta no poder otra con buena técnica'), ('drop', 'D · Descendente', 'Baja el peso y sigue sin descanso')])
+        ListTile(contentPadding: EdgeInsets.zero, title: Text(l, style: T.b(c)), subtitle: Text(d), trailing: st.kind == k ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, k)),
+      ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.delete_outline_rounded, color: c.pal.accent), title: Text('Eliminar serie', style: TextStyle(color: c.pal.accent, fontWeight: FontWeight.w700)), onTap: () => Navigator.pop(c, 'del')),
+    ]))));
+    if (k == null) return;
+    setState(() { if (k == 'del') { w.sets.remove(st); } else { st.kind = k; if (k == 'failure') st.rir = 0; } }); _changed();
+  }
+
+  /// Discos por lado para cargar la barra (25, 20, 15, 10, 5, 2,5 y 1,25 kg).
+  static String plates(double total, double bar) {
+    var side = (total - bar) / 2; if (side <= 0) return 'Solo la barra';
+    final out = <String>[]; for (final d in const <double>[25, 20, 15, 10, 5, 2.5, 1.25]) { while (side >= d - 1e-6) { out.add(kgs(d)); side -= d; } }
+    return 'Por lado: ${out.join(' + ')}${side > 0.01 ? ' (+${kgs(side)})' : ''}';
+  }
 
   Future<void> _pickKg(WorkoutSet st) async {
-    final p = AppScope.read(context).profile!; var v = st.kg <= 0 ? p.roundDb(20) : p.roundDb(st.kg);
+    final p = AppScope.read(context).profile!; final info = exerciseByName(st.exercise); final vals = loadsFor(p, info);
+    var v = roundDown(st.kg <= 0 ? (info?.equipment == 'Mancuernas' ? 20.0 : vals[vals.length ~/ 6]) : st.kg, p, 0.02, info) ?? vals.first;
+    final eq = info?.equipment ?? 'Mancuernas'; final bar = eq == 'Barra EZ' ? 10.0 : eq == 'Barra hexagonal' ? 25.0 : p.barKg;
+    final title = switch (eq) { 'Mancuernas' => 'Peso por mancuerna', 'Barra' || 'Barra EZ' || 'Barra hexagonal' => 'Peso total con barra', 'Multipower' => 'Discos en el multipower', 'Máquina' => 'Placas de la máquina', 'Polea' => 'Peso en la polea', 'Kettlebell' => 'Kettlebell', _ => info?.kind == 'asistido' ? 'Asistencia' : 'Lastre añadido' };
     final r = await showModalBottomSheet<double>(context: context, isScrollControlled: true, builder: (c) => StatefulBuilder(builder: (c, set) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Text('Peso por mancuerna', style: T.h2(c)), const SizedBox(height: 12),
-      DumbbellDial(values: p.dumbbells, value: v, maxKg: p.dbMax, onChanged: (x) => set(() => v = x)),
+      Text(title, style: T.h2(c)), const SizedBox(height: 12),
+      DumbbellDial(values: vals, value: v, maxKg: vals.last.clamp(10, 400).toDouble(), onChanged: (x) => set(() => v = x)),
+      if (eq == 'Barra' || eq == 'Barra EZ' || eq == 'Barra hexagonal') Padding(padding: const EdgeInsets.only(top: 8), child: Text(plates(v, bar), style: T.b(c, 14))),
       const SizedBox(height: 14),
       Row(children: [Expanded(child: Btn('Sin peso', secondary: true, onTap: () => Navigator.pop(c, 0.0))), const SizedBox(width: 10), Expanded(flex: 2, child: Btn('Usar ${kgs(v)} kg', onTap: () => Navigator.pop(c, v)))]),
     ])))));
@@ -121,8 +164,8 @@ class _WorkoutPageState extends State<WorkoutPage> {
   }
 
   void _addSet(int order) { final l = _setsOf(order); final last = l.isEmpty ? null : l.last; setState(() => w.sets.add(WorkoutSet(workoutId: w.id, exercise: last?.exercise ?? '', exOrder: order, setOrder: (last?.setOrder ?? -1) + 1, kg: last?.kg ?? 0, reps: last?.reps ?? 8, rir: last?.rir))); _changed(); }
-  Future<void> _addExercise() async { final ex = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ExercisePicker())); if (ex == null || !mounted) return; AppScope.read(context).addExercise(w, ex); _changed(); }
-  Future<void> _replace(int order) async { final ex = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ExercisePicker())); if (ex == null) return; for (final s in _setsOf(order)) { s.exercise = ex; } _changed(); }
+  Future<void> _addExercise() async { final ex = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ExerciseLibraryPage(pick: true))); if (ex == null || !mounted) return; AppScope.read(context).addExercise(w, ex); _changed(); }
+  Future<void> _replace(int order) async { final ex = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ExerciseLibraryPage(pick: true))); if (ex == null) return; for (final s in _setsOf(order)) { s.exercise = ex; } _changed(); }
 
   Future<void> _finish() async {
     final s = AppScope.read(context);
@@ -213,28 +256,31 @@ class _WorkoutPageState extends State<WorkoutPage> {
       Row(children: [
         Expanded(child: GestureDetector(onTap: info == null ? null : () => _info(context, info, rx), child: Text(ex, style: T.b(context, 16)))),
         IconButton(tooltip: 'Serie con cámara', onPressed: () => _camera(order), icon: const Icon(Icons.videocam_rounded)),
-        PopupMenuButton<String>(tooltip: 'Opciones', onSelected: (v) { if (v == 'info' && info != null) _info(context, info, rx); if (v == 'rep') _replace(order); if (v == 'del') { setState(() => w.sets.removeWhere((x) => x.exOrder == order)); _changed(); } },
-          itemBuilder: (_) => const [PopupMenuItem(value: 'info', child: Text('Técnica y porqué')), PopupMenuItem(value: 'rep', child: Text('Cambiar ejercicio')), PopupMenuItem(value: 'del', child: Text('Quitar ejercicio'))]),
+        PopupMenuButton<String>(tooltip: 'Opciones', onSelected: (v) { if (v == 'info' && info != null) Navigator.push(context, MaterialPageRoute(builder: (_) => ExerciseDetailPage(name: ex))); if (v == 'rep') _replace(order); if (v == 'del') { setState(() => w.sets.removeWhere((x) => x.exOrder == order)); _changed(); } },
+          itemBuilder: (_) => const [PopupMenuItem(value: 'info', child: Text('Ficha del ejercicio')), PopupMenuItem(value: 'rep', child: Text('Cambiar ejercicio')), PopupMenuItem(value: 'del', child: Text('Quitar ejercicio'))]),
       ]),
+      if ((re?.superset ?? false) || _linkedFromPrev(order)) Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(children: [Icon(Icons.link_rounded, size: 16, color: pal.ice), const SizedBox(width: 6), Text('Superserie', style: TextStyle(color: pal.ice, fontWeight: FontWeight.w800, fontSize: 12.5))])),
+      if ((re?.notes ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(re!.notes, style: T.muted(context, 12.5).copyWith(fontStyle: FontStyle.italic))),
       if (rx != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('${rx.sets} × ${rx.repMin}–${rx.repMax} · dejar ${rx.rir} en reserva${rx.kg != null ? ' · ${kgs(rx.kg!)} kg' : ''}\n${rx.reason}', style: T.muted(context, 12))),
       Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
         SizedBox(width: 34, child: Text('#', style: T.label(context).copyWith(fontSize: 9.5))),
         Expanded(flex: 3, child: Text('ANTERIOR', style: T.label(context).copyWith(fontSize: 9.5))),
         Expanded(flex: 3, child: Text('KG', textAlign: TextAlign.center, style: T.label(context).copyWith(fontSize: 9.5))),
-        Expanded(flex: 2, child: Text('REPS', textAlign: TextAlign.center, style: T.label(context).copyWith(fontSize: 9.5))),
+        Expanded(flex: 2, child: Text(info?.timed ?? false ? 'SEG' : 'REPS', textAlign: TextAlign.center, style: T.label(context).copyWith(fontSize: 9.5))),
         Expanded(flex: 2, child: Text('RIR', textAlign: TextAlign.center, style: T.label(context).copyWith(fontSize: 9.5))),
         const SizedBox(width: 44),
       ])),
       for (final st in sets) () {
-        final label = st.warmup ? 'C' : '${++n}'; final pv = !st.warmup && n - 1 < prev.length ? prev[n - 1] : null;
+        if (!st.warmup) n++; final label = st.label(n); final pv = !st.warmup && n - 1 < prev.length ? prev[n - 1] : null; final pr = _pr(st);
         return Dismissible(key: ValueKey(st.id), direction: DismissDirection.endToStart, onDismissed: (_) { setState(() => w.sets.remove(st)); _changed(); },
           background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 16), decoration: BoxDecoration(color: pal.accent, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.delete_outline_rounded, color: Colors.white)),
           child: AnimatedContainer(duration: const Duration(milliseconds: 200), margin: const EdgeInsets.symmetric(vertical: 2), padding: const EdgeInsets.symmetric(vertical: 4), decoration: BoxDecoration(color: st.done ? pal.ink.withValues(alpha: 0.09) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
-              SizedBox(width: 34, child: Center(child: Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: st.warmup ? pal.muted : pal.text)))),
-              Expanded(flex: 3, child: Text(pv == null ? '—' : '${kgs(pv.kg)} × ${pv.reps}', style: T.muted(context, 12.5))),
-              Expanded(flex: 3, child: _cell(context, st.kg <= 0 ? '—' : kgs(st.kg), () => _pickKg(st))),
-              Expanded(flex: 2, child: _cell(context, st.reps <= 0 ? '—' : '${st.reps}', () => _pickReps(st), cam: st.cam != null)),
+              SizedBox(width: 34, child: Press(onTap: () => _setKind(st), semantics: 'Tipo de serie', child: Container(height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: st.kind == 'normal' ? Colors.transparent : pal.track, borderRadius: BorderRadius.circular(9)),
+                child: Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: st.warmup ? pal.muted : st.failure || st.drop ? pal.accent : pal.text))))),
+              Expanded(flex: 3, child: Row(children: [Flexible(child: Text(pv == null ? '—' : pv.kg <= 0 ? '${pv.reps}' : '${kgs(pv.kg)} × ${pv.reps}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.muted(context, 12.5))), if (pr != null) Padding(padding: const EdgeInsets.only(left: 4), child: Tooltip(message: 'Récord: $pr', child: Icon(Icons.emoji_events_rounded, size: 15, color: pal.accent)))])),
+              Expanded(flex: 3, child: _cell(context, info?.usesLoad ?? true ? (st.kg <= 0 ? (info?.kind == 'peso' || info == null ? '—' : 'PC') : '${info?.kind == 'asistido' ? '−' : info?.kind == 'lastre' ? '+' : ''}${kgs(st.kg)}') : 'PC', info?.usesLoad ?? true ? () => _pickKg(st) : null)),
+              Expanded(flex: 2, child: _cell(context, st.reps <= 0 ? '—' : '${st.reps}${info?.timed ?? false ? ' s' : ''}', () => _pickReps(st), cam: st.cam != null)),
               Expanded(flex: 2, child: _cell(context, st.warmup ? '' : st.rir == null ? '—' : '${st.rir!.round()}', st.warmup ? null : () => _pickRir(st))),
               SizedBox(width: 44, child: Press(onTap: () => _toggleDone(st), semantics: st.done ? 'Desmarcar serie' : 'Marcar serie hecha', child: AnimatedContainer(duration: const Duration(milliseconds: 180), width: 36, height: 36, margin: const EdgeInsets.only(left: 6),
                 decoration: BoxDecoration(color: st.done ? pal.ink : pal.track, borderRadius: BorderRadius.circular(11)), child: Icon(Icons.check_rounded, size: 20, color: st.done ? pal.onInk : pal.dim)))),

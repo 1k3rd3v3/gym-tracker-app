@@ -45,7 +45,9 @@ class RepEngine {
   int side = 0;
 
   double _t = 0, _stillSince = -1, _badSince = -1, _lostSince = -1, _r0 = 0;
-  double _armRef = 0, _torsoRef = 0;
+  double _armRef = 0, _torsoRef = 0, _shRef = 0, _hipRef = 0;
+  /// Puerta externa (verificación de equipo y lugar): si devuelve un motivo, la repetición no cuenta.
+  String? Function()? gate;
   final _vt = <double>[], _vs = <double>[];
   final _scales = <double>[];
   List<_Sample>? _rep; int _dir = 0; double _peak = 0;
@@ -71,13 +73,20 @@ class RepEngine {
   };
   List<int> _ids(String j, int s) => switch (j) {
     'codo' || 'mano' => [sh(s), el(s), wr(s)], 'hombro' => [hip(s), sh(s), el(s)], 'rodilla' => [hip(s), kn(s), an(s)],
-    'cadera' => [sh(s), hip(s), kn(s)], 'tobillo' => [kn(s), an(s), ft(s)], 'encogimiento' => [L.shL, L.shR, L.hipL, L.hipR], _ => const [],
+    'cadera' => [sh(s), hip(s), kn(s)], 'tobillo' => [kn(s), an(s), ft(s)], 'encogimiento' => [L.shL, L.shR, L.hipL, L.hipR],
+    'manos' => [L.shL, L.shR, L.wrL, L.wrR], 'rodillas' => [L.hipL, L.hipR, L.knL, L.knR], _ => const [],
   };
   double _signal(PoseFrame f, int s) {
     switch (m.signal) {
       case 'mano':
         final arm = dist(f.p(sh(s)), f.p(el(s))) + dist(f.p(el(s)), f.p(wr(s))); _armRef = math.max(_armRef * 0.999, arm);
         return (f.p(sh(s)).y - f.p(wr(s)).y) / math.max(1e-6, _armRef) * 100;
+      case 'manos':
+        final sw = dist(f.p(L.shL), f.p(L.shR)); _shRef = math.max(_shRef * 0.999, sw);
+        return dist(f.p(L.wrL), f.p(L.wrR)) / math.max(1e-6, _shRef) * 100;
+      case 'rodillas':
+        final hw = dist(f.p(L.hipL), f.p(L.hipR)); _hipRef = math.max(_hipRef * 0.999, hw);
+        return dist(f.p(L.knL), f.p(L.knR)) / math.max(1e-6, _hipRef) * 100;
       case 'encogimiento':
         final shC = mid(f.p(L.shL), f.p(L.shR)), hipC = mid(f.p(L.hipL), f.p(L.hipR));
         return (hipC.y - shC.y) / math.max(1e-6, _torsoRef) * 100;
@@ -101,7 +110,7 @@ class RepEngine {
   /// Direcciones absolutas de los segmentos que definen la pose (tronco, brazo, antebrazo o muslo y pierna).
   List<double> _dirs(PoseFrame f) {
     double d(Lm a, Lm b) => math.atan2(-(b.y - a.y), b.x - a.x) * 180 / math.pi;
-    final upper = const {'codo', 'hombro', 'mano', 'encogimiento'}.contains(m.signal) || m.track == 'muneca';
+    final upper = const {'codo', 'hombro', 'mano', 'encogimiento', 'manos'}.contains(m.signal) || m.track == 'muneca';
     final sides = m.frontal ? [0, 1] : [side];
     return [
       d(mid(f.p(L.hipL), f.p(L.hipR)), mid(f.p(L.shL), f.p(L.shR))),
@@ -294,6 +303,7 @@ class RepEngine {
     else if (_pose0 != null && !_sameAsStart(_fixed(s.last.dirs), _fixed(_pose0!), 35)) { why = 'Has cambiado de posición durante la repetición'; }
     else if (!_shapeOk(s)) { why = 'Eso no parece ${m.signalLabel == 'Codo' ? 'este ejercicio' : 'este ejercicio'}: revisa la posición'; }
     else if (dtw != null && dtw > 0.3 && rom < 0.75 * (_templateRom ?? rom)) { why = 'Movimiento distinto a tus primeras repeticiones'; }
+    if (why == null && gate != null) why = gate!();
     if (why != null) { _reject(why); return EngineEvent('rejected', reason: why); }
 
     final flags = <String>[];
@@ -316,7 +326,16 @@ class RepEngine {
       case 'curl': return stMean == null || stMean <= 75; // brazo junto al cuerpo (o apoyado delante como en el predicador)
       case 'ext_oh': return stMean == null || stMean >= 110; // brazo por encima de la cabeza
       case 'ext_lying': return stMean == null || (stMean >= 45 && stMean <= 135);
-      case 'raise_lat': case 'raise_rear': case 'fly': return stMean == null || stMean >= 120; // codo casi estirado
+      case 'raise_lat': case 'raise_rear': case 'fly': case 'fly_stand': case 'raise_front': return stMean == null || stMean >= 120; // codo casi estirado
+      case 'pushdown': return stMean == null || stMean <= 50; // brazo pegado al cuerpo
+      case 'press_seat': case 'press_stand':
+        // Empujar al frente: la mano viaja sobre todo en horizontal y cerca de la altura del hombro.
+        final top = s.reduce((a, b) => (b.e > a.e) ? b : a); final start = s.first;
+        final dx = (top.track.x - start.track.x).abs(), dy = (top.track.y - start.track.y).abs();
+        final shY = f.p(sh(sd)).y; final nearShoulder = s.every((x) => (x.track.y - shY).abs() < 0.55 * arm);
+        return dx >= 0.6 * math.sqrt(dx * dx + dy * dy) && nearShoulder;
+      case 'pulldown': case 'pullup': return s.map((x) => x.track.y).reduce(math.min) < mid(f.p(L.shL), f.p(L.shR)).y + (m.key == 'pullup' ? 0.3 : 0.0) * arm || m.key == 'pullup'; // manos por encima de los hombros
+      case 'dip': return s.first.track.y < mid(f.p(L.hipL), f.p(L.hipR)).y; // cuerpo erguido sobre las manos
       case 'press_v':
         // Arriba, la mano por encima del hombro; el recorrido de la mano, sobre todo vertical.
         final top = s.reduce((a, b) => (b.e > a.e) ? b : a); final start = s.first;

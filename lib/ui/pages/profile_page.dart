@@ -9,6 +9,10 @@ import '../../data/models.dart';
 import '../../legal/legal_texts.dart';
 import '../../science/splits.dart';
 import '../../science/training.dart';
+import '../../data/library.dart';
+import '../widgets/tracking.dart';
+import 'library_page.dart';
+import 'equipment_page.dart';
 import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/dumbbell.dart';
@@ -50,6 +54,15 @@ class ProfilePage extends StatelessWidget {
           for (final (k, l) in const [('dark', 'Oscuro'), ('light', 'Claro'), ('system', 'Auto')]) Padding(padding: const EdgeInsets.only(left: 6), child: Pill(l, selected: p.theme == k, onTap: () { p.theme = k; s.saveProfile(p); }))])),
         row(Icons.text_fields_rounded, 'Tamaño del texto', sub: 'Se respeta el tamaño de letra del sistema'),
       ]),
+      const SectionTitle('Entrenamiento'),
+      group([
+        row(Icons.fitness_center_rounded, 'Mi equipo', sub: p.equipment.length >= equipmentList.length - 1 ? 'Gimnasio completo' : p.equipment.join(', '), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EquipmentPage()))),
+        row(Icons.flag_outlined, 'Objetivo semanal', sub: '${p.goalPerWeek} entrenos por semana', trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(onPressed: () { p.weeklyGoal = (p.goalPerWeek - 1).clamp(1, 7); s.saveProfile(p); }, icon: const Icon(Icons.remove_circle_outline_rounded)),
+          IconButton(onPressed: () { p.weeklyGoal = (p.goalPerWeek + 1).clamp(1, 7); s.saveProfile(p); }, icon: const Icon(Icons.add_circle_outline_rounded))])),
+        row(Icons.emoji_events_outlined, 'Racha y logros', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AchievementsPage()))),
+        row(Icons.menu_book_rounded, 'Biblioteca de ejercicios', sub: '${library.length} ejercicios', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExerciseLibraryPage()))),
+      ]),
       const SectionTitle('Voz y cámara'),
       group([
         row(Icons.record_voice_over_outlined, 'Voz del entrenador', sub: 'Cuenta las reps y te avisa cuándo parar', trailing: Switch(value: p.voice, onChanged: (v) { p.voice = v; s.saveProfile(p); })),
@@ -73,10 +86,10 @@ class ProfilePage extends StatelessWidget {
       const SectionTitle('Legal'),
       group([
         for (final d in allLegal) row(Icons.description_outlined, d.title, sub: d.summary, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LegalPage(doc: d)))),
-        row(Icons.code_rounded, 'Licencias de código abierto', onTap: () => showLicensePage(context: context, applicationName: 'Gym Tracker', applicationVersion: appVersion, applicationLegalese: 'MIT · sin garantías')),
+        row(Icons.code_rounded, 'Licencias de código abierto', onTap: () => showLicensePage(context: context, applicationName: 'TechLift', applicationVersion: appVersion, applicationLegalese: 'MIT · sin garantías')),
       ]),
       const SizedBox(height: 16),
-      Center(child: Text('Gym Tracker $appVersion · ${p.termsAt == null ? '' : 'términos aceptados ${dayShort(DateTime.parse(p.termsAt!).toLocal())}'}', style: T.muted(context, 12))),
+      Center(child: Text('TechLift $appVersion · ${p.termsAt == null ? '' : 'términos aceptados ${dayShort(DateTime.parse(p.termsAt!).toLocal())}'}', style: T.muted(context, 12))),
     ]);
   }
 

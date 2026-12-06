@@ -1,48 +1,53 @@
-# Gym Tracker
+# TechLift
 
-App de hipertrofia con mancuernas y banco para **Android, iPhone, Windows, macOS, Linux y web**, hecha en Flutter.
-Planifica con ciencia, registra como Hevy y usa **visión artificial en el dispositivo** para contar solo las repeticiones reales, medir la velocidad y decirte cuándo parar.
+El gym tracker con ciencia y visión artificial, para **Android, iPhone, Windows, macOS, Linux y web** (Flutter).
+Planifica y registra como Hevy, sigue tu progreso con rachas, logros y mapa muscular, y deja que la cámara cuente
+**solo** las repeticiones reales tras verificar el sitio, el equipo y el movimiento.
 
-## Instalar
-
-Descarga la última versión en **[Releases](../../releases/latest)**:
-
-| Sistema | Archivo | Cómo |
-|---|---|---|
-| Android | `GymTracker-android.apk` | Ábrelo en el móvil y permite «instalar apps de esta fuente». |
-| iPhone / iPad | — | Abre la [versión web](https://1k3rd3v3.github.io/gym-tracker-app/) en Safari → Compartir → **Añadir a pantalla de inicio**. Apple no permite instalar apps sin firmar desde GitHub; el `.ipa` sin firmar solo sirve con AltStore o Sideloadly. |
-| Windows | `GymTracker-windows.zip` | Descomprime y ejecuta `gym_tracker.exe`. |
-| macOS | `GymTracker-macos.zip` | Descomprime; la primera vez, clic derecho → Abrir (no está firmada por Apple). |
-| Linux | `GymTracker-linux-x64.tar.gz` | Descomprime y ejecuta `bundle/gym_tracker` (necesita `libsqlite3` y `libsecret`). |
-| Web | [1k3rd3v3.github.io/gym-tracker-app](https://1k3rd3v3.github.io/gym-tracker-app/) | Funciona en cualquier navegador moderno. |
-
-La cámara con IA funciona en Android, iPhone (web) y en la versión web; en el ordenador puedes ver la demo.
+**Pruébalo:** [1k3rd3v3.github.io/gym-tracker-app](https://1k3rd3v3.github.io/gym-tracker-app/) (en iPhone: Safari → Compartir → Añadir a pantalla de inicio).
 
 ## Qué hace
 
-- **Plan**: 10 divisiones (Full Body 2/3, **FBEOD**, Torso/Pierna, PHUL, PPL 3/6, Torso/Pierna + PPL, Arnold, Weider) con pros, contras y evidencia, adaptadas a tu nivel (novato, intermedio, avanzado), edad y sexo.
-- **Cargas automáticas**: 1RM estimado con filtro de Kalman, % del 1RM según repeticiones en reserva, redondeo a tus mancuernas y reajuste serie a serie.
-- **Mesociclos** con RIR que baja semana a semana y **descarga** (Bell et al. 2023). Volumen **fraccional** por músculo (Pelland et al. 2024).
-- **Registro tipo Hevy**: rutinas (crear, editar, duplicar, reordenar, borrar), tabla de series con lo anterior, descanso, historial editable.
-- **Cámara**: cuenta repeticiones con 7 filtros (postura, calibración, recorrido, articulaciones fijas, desplazamiento del punto de carga, cuerpo quieto, forma DTW). Mover los brazos al azar **no** cuenta. Fases concéntrica/excéntrica, velocidad, pérdida de velocidad, RPE estimado y notas de técnica. Voz natural y breve.
-- **Progreso**: radar muscular, volumen, carga interna (sRPE, monotonía), fuerza por ejercicio, objetivo de press con fecha estimada y peso corporal con tendencia.
-- **Datos**: SQLite en tu dispositivo, PIN opcional, exportar/importar (incluida la versión web anterior) y sincronización opcional con un repositorio **privado** de GitHub.
+**Biblioteca (~300 ejercicios).** Barra, mancuernas, máquinas, poleas, multipower, peso corporal, kettlebell, barra EZ,
+hexagonal, bandas, discos y cardio. Búsqueda y filtros por músculo, equipo, tipo (compuesto, aislamiento, por tiempo) y
+«solo mi equipo»; orden por estrellas, A–Z o más usados; ejercicios propios.
+Cada ejercicio tiene **estrellas globales y su puesto dentro del músculo**, calculados con siete puntuaciones basadas en la
+evidencia: estímulo, carga en posición estirada (Maeo 2021/2023, Pedrosa 2022, Kassiano 2023, Wolf 2023), estabilidad,
+progresión, articulaciones, fatiga y técnica. Máquinas y peso libre dan hipertrofia parecida (Haugen 2023); la estabilidad
+y la baja fatiga mejoran la relación estímulo/fatiga, por eso puntúan alto. Detalle en [`tool/gen_library.py`](tool/gen_library.py).
 
-## Privacidad y legal
+**Plan.** 10 divisiones (incluida FBEOD) con pros, contras y evidencia; el generador elige para cada hueco **el mejor
+ejercicio disponible con tu equipo**. Cargas por Kalman y tabla RIR, redondeadas a lo que puedes cargar (mancuernas, barra
+con discos, pila de la máquina, polea, kettlebells, lastre), mesociclos con descarga y volumen fraccional por músculo.
 
-Sin servidores, sin cuentas, sin anuncios ni analítica. Las imágenes de la cámara se procesan en el dispositivo y se descartan al instante.
-Lee los [Términos](docs/TERMINOS.md), la [Privacidad](docs/PRIVACIDAD.md), el [Aviso de salud](docs/AVISO-SALUD.md) y el [uso de la cámara](docs/CAMARA.md). Licencia [MIT](LICENSE), sin garantías.
-**No es un producto sanitario**: consulta a un profesional si tienes dudas sobre tu salud.
+**Entreno como Hevy.** Rutinas (crear, editar, duplicar, reordenar, borrar), superseries, notas por ejercicio, tipos de
+serie (C calentamiento, D descendente, F al fallo), columna «anterior», descanso automático (sin descanso antes de una
+descendente ni dentro de una superserie), récords al momento, calculadora de discos, historial editable.
+
+**Seguimiento.** Racha de semanas y de días sin fallar, objetivo semanal, 19 logros con medallas, calendario de calor,
+mapa muscular de la semana (frente y espalda), radar, volumen, sRPE, fuerza por ejercicio, objetivo de press y peso.
+La pantalla Hoy se puede **personalizar** (ordenar y ocultar tarjetas).
+
+**Visión artificial v3.** Antes de contar, cuatro pruebas independientes:
+1. **Postura** del cuerpo y apoyo (tumbado, sentado, de pie, inclinado…), vista de frente o de lado.
+2. **Equipo**: clasificador de imagen en las manos (mancuerna/barra, EfficientNet-Lite0 en la web), agarre rígido de barra
+   y trayectoria guiada de máquinas y poleas.
+3. **Lugar**: huella del fondo de tu puesto, aprendida la primera vez y comparada en las siguientes.
+4. **Movimiento**: articulación principal, recorrido, articulaciones que deben quedarse quietas, desplazamiento de la
+   carga, pose de inicio y forma DTW respecto a tus primeras reps.
+Muestra la **certeza** (0–100 %) y, si una prueba contradice el ejercicio, no cuenta y explica por qué.
+Mide fases, velocidad, pérdida de velocidad, RIR/RPE estimado y técnica. Todo en el dispositivo; las imágenes no se guardan.
+Ningún sistema de visión es infalible: con las cuatro pruebas en verde la confianza es máxima.
 
 ## Desarrollo
 
 ```bash
 flutter pub get
-flutter test          # ciencia, base de datos y visión (incluye «mover los brazos no cuenta»)
-flutter run -d chrome # o -d macos, -d windows, un móvil conectado…
+flutter test            # 56 pruebas: ciencia, base de datos y migraciones, biblioteca, verificación y visión
+python3 tool/gen_library.py   # regenera la biblioteca
+flutter run -d chrome   # o un móvil, macOS, Windows, Linux
 ```
 
-Con `?demo=1` en la versión web (sin perfil creado) se cargan 8 semanas de datos de ejemplo.
-Cada push a `main` compila todo con GitHub Actions; cada etiqueta `v*` publica una Release.
+Con `?demo=1` en la web (sin perfil) se cargan 8 semanas de datos de ejemplo con gimnasio completo.
 
-La investigación en la que se basa está en [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
+Licencia [MIT](LICENSE), sin garantías. No es un producto sanitario. [Términos](docs/TERMINOS.md) · [Privacidad](docs/PRIVACIDAD.md) · [Aviso de salud](docs/AVISO-SALUD.md).

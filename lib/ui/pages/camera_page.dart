@@ -12,7 +12,9 @@ import '../../vision/rep_engine.dart';
 import '../../vision/set_analysis.dart';
 import '../../vision/sources/pose_source.dart';
 import '../../vision/sources/sim_source.dart';
+import '../../vision/verify.dart';
 import '../../vision/voice.dart';
+import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
 import 'set_result_page.dart';
@@ -30,7 +32,7 @@ class CameraSetPage extends StatefulWidget {
 }
 
 class _CameraSetPageState extends State<CameraSetPage> {
-  Motion? m; PoseSource? src; RepEngine? engine; StreamSubscription<PoseFrame>? sub;
+  Motion? m; PoseSource? src; RepEngine? engine; StreamSubscription<PoseFrame>? sub; StreamSubscription<SceneSample>? sceneSub; Verifier? verifier;
   final coach = Coach();
   String? error; bool starting = true, demo = false, voiceOn = true; int _rejSaid = 0; String? cue; int _lastBuild = 0;
 
@@ -38,7 +40,7 @@ class _CameraSetPageState extends State<CameraSetPage> {
   void initState() {
     super.initState();
     demo = widget.demo; voiceOn = widget.profile.voice;
-    final ex = exerciseByName(widget.exercise); m = ex == null ? null : motions[ex.pattern];
+    final ex = exerciseByName(widget.exercise); m = ex == null ? null : motionFor(ex);
     if (m == null) { error = 'Este ejercicio no se puede contar con la cámara todavía. Anótalo a mano.'; starting = false; return; }
     WakelockPlus.enable().catchError((_) {});
     _start();
@@ -49,6 +51,10 @@ class _CameraSetPageState extends State<CameraSetPage> {
     await sub?.cancel(); await src?.stop();
     final load = widget.kg * (exerciseByName(widget.exercise)?.dumbbells ?? 2);
     engine = RepEngine(m!, heightM: widget.profile.heightCm / 100, loadKg: load, bodyKg: widget.profile.weightKg ?? 75);
+    await sceneSub?.cancel();
+    final stored = SceneFingerprint.decode(await AppScope.read(context).repo.kv('scene:${widget.exercise}${demo ? ':demo' : ''}'));
+    final v = verifier = Verifier(exerciseByName(widget.exercise)!, stored: stored);
+    engine!.gate = () => v.blockReason;
     final s = demo ? SimSource(m!, reps: widget.targetReps.clamp(3, 15)) : createCameraSource();
     if (s == null) { setState(() { error = cameraUnavailableReason(); starting = false; }); return; }
     src = s;
@@ -56,12 +62,16 @@ class _CameraSetPageState extends State<CameraSetPage> {
     unawaited(coach.init());
     try { await s.start(); } catch (e) { if (mounted) setState(() { error = '$e'.replaceFirst('Exception: ', ''); starting = false; }); return; }
     sub = s.frames.listen(_onFrame);
+    sceneSub = s.scene.listen((x) { verifier?.addScene(x); });
     if (mounted) setState(() => starting = false);
   }
 
   void _onFrame(PoseFrame f) {
     final e = engine; if (e == null || !mounted) return;
     final ev = e.push(f);
+    verifier?.addPose(f, e);
+    if (ev?.type == 'rep') verifier?.addRep(e);
+    if (ev?.type == 'rejected') verifier?.addReject();
     if (ev != null) {
       switch (ev.type) {
         case 'ready': HapticFeedback.lightImpact(); if (e.reps.isEmpty) coach.ready();
@@ -79,8 +89,15 @@ class _CameraSetPageState extends State<CameraSetPage> {
 
   Future<void> _finish() async {
     final e = engine; if (e == null) return;
-    await sub?.cancel(); sub = null; await src?.stop();
-    final a = analyzeSet(e.reps, compound: exerciseByName(widget.exercise)?.compound ?? false, rirTarget: widget.rirTarget);
+    await sub?.cancel(); sub = null; await sceneSub?.cancel(); sceneSub = null; await src?.stop();
+    final v = verifier;
+    final a = analyzeSet(e.reps, compound: exerciseByName(widget.exercise)?.compound ?? false, rirTarget: widget.rirTarget, verification: v == null ? null : {
+      'certeza': v.certainty, 'postura': v.posture.name, 'movimiento': v.movement.name, 'equipo': v.equipment.name, 'lugar': v.place.name, 'nota_equipo': v.equipmentNote, 'nota_lugar': v.placeNote});
+    // Aprende tu puesto: tras una serie buena, guarda (o refina) la huella del lugar para este ejercicio.
+    if (v != null && v.current != null && e.reps.length >= 3 && v.place != Check.fail && mounted) {
+      final key = 'scene:${widget.exercise}${demo ? ':demo' : ''}'; final fp = v.stored == null ? v.current! : v.stored!.blend(v.current!, 0.25);
+      unawaited(AppScope.read(context).repo.setKv(key, fp.encode()));
+    }
     coach.done(e.reps.length);
     if (!mounted) return;
     final save = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => SetResultPage(exercise: widget.exercise, kg: widget.kg, analysis: a, ignored: e.rejected.length)));
@@ -89,7 +106,7 @@ class _CameraSetPageState extends State<CameraSetPage> {
   }
 
   @override
-  void dispose() { sub?.cancel(); src?.stop(); coach.stop(); WakelockPlus.disable().catchError((_) {}); super.dispose(); }
+  void dispose() { sub?.cancel(); sceneSub?.cancel(); src?.stop(); coach.stop(); WakelockPlus.disable().catchError((_) {}); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +122,7 @@ class _CameraSetPageState extends State<CameraSetPage> {
         SafeArea(child: Column(children: [
           _topBar(context),
           if (e != null && error == null) _statusChip(e),
+          if (e != null && error == null && verifier != null && !starting) _checks(verifier!),
           const SizedBox(height: 8),
           if (e != null && error == null && !starting) _counter(e),
           const Spacer(),
@@ -140,6 +158,24 @@ class _CameraSetPageState extends State<CameraSetPage> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(99), border: Border.all(color: col.withValues(alpha: 0.5))),
       child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 16, color: col), const SizedBox(width: 8), Text(txt, style: TextStyle(color: col, fontWeight: FontWeight.w800, fontSize: 13.5))])));
   }
+
+  /// Las cuatro pruebas de verificación y la certeza: postura, equipo, lugar y movimiento.
+  Widget _checks(Verifier v) {
+    Widget chip(String l, Check c) {
+      final (ic, col) = switch (c) { Check.ok => (Icons.check_circle_rounded, const Color(0xFF30D158)), Check.fail => (Icons.cancel_rounded, const Color(0xFFFF453A)), _ => (Icons.more_horiz_rounded, Colors.white54) };
+      return Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(ic, size: 14, color: col), const SizedBox(width: 3), Text(l, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700))]));
+    }
+    return Padding(padding: const EdgeInsets.only(top: 8), child: GestureDetector(onTap: () => _explain(v), child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(99)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [chip('Postura', v.posture), chip('Equipo', v.equipment), chip('Lugar', v.place), chip('Movimiento', v.movement),
+        const SizedBox(width: 6), Text('${v.certainty} %', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5))]))));
+  }
+  void _explain(Verifier v) => showModalBottomSheet(context: context, builder: (c) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text('Certeza ${v.certainty} %', style: T.h2(c)), const SizedBox(height: 6),
+    Text('Solo cuento cuando las pruebas coinciden con el ejercicio. Si una lo contradice claramente, pauso y te digo por qué.', style: T.muted(c)), const SizedBox(height: 12),
+    for (final (t, ch, note) in [('Postura', v.posture, 'Orientación del cuerpo y apoyo para «${v.ex.name}».'), ('Equipo', v.equipment, v.equipmentNote), ('Lugar', v.place, v.placeNote.isEmpty ? 'Comparando el fondo con tu puesto…' : v.placeNote), ('Movimiento', v.movement, 'Articulación, recorrido, partes que deben quedarse quietas y forma de tus primeras reps.')])
+      ListTile(contentPadding: EdgeInsets.zero, leading: Icon(ch == Check.ok ? Icons.check_circle_rounded : ch == Check.fail ? Icons.cancel_rounded : Icons.pending_rounded, color: ch == Check.ok ? const Color(0xFF30D158) : ch == Check.fail ? c.pal.accent : c.pal.muted), title: Text(t, style: T.b(c)), subtitle: Text(note)),
+  ]))));
 
   Widget _counter(RepEngine e) {
     final n = e.reps.length; final col = phaseColors[e.phase]!;

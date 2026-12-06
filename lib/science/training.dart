@@ -35,15 +35,34 @@ double loadFor(double oneRm, int reps, [double rir = 0]) => oneRm * pct(reps + r
 double barbellEq(double perDumbbell1rm) => perDumbbell1rm * 2 * 1.25;
 const benchExercise = 'Press banca plano con mancuernas';
 
-// ── Mancuernas ──
-/// La mancuerna disponible más pesada que no pase del objetivo (+2 % de tolerancia).
-double? roundDown(double kg, Profile p, [double tol = 0.02]) {
-  final l = p.dumbbells; if (l.isEmpty || kg <= 0) return null;
+// ── Cargas disponibles según el equipo ──
+double _r2(double x) => (x * 100).round() / 100;
+const _kettlebells = [4.0, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48];
+/// Pesos que puedes cargar en un ejercicio: tus mancuernas, la barra con discos, la pila de la máquina…
+/// (mancuernas: peso de cada una; barra y máquinas: total; peso corporal: lastre añadido).
+List<double> loadsFor(Profile p, [Exercise? ex]) {
+  final eq = ex?.equipment ?? 'Mancuernas';
+  switch (eq) {
+    case 'Mancuernas': return p.dumbbells;
+    case 'Barra': case 'Barra EZ': case 'Barra hexagonal': case 'Multipower':
+      final bar = eq == 'Barra EZ' ? 10.0 : eq == 'Barra hexagonal' ? 25.0 : eq == 'Multipower' ? 0.0 : p.barKg;
+      final inc = p.barIncrement <= 0 ? 2.5 : p.barIncrement;
+      return [for (var k = bar; k <= 400 + 1e-9; k += inc) _r2(k)];
+    case 'Máquina': final inc = p.machineIncrement <= 0 ? 5.0 : p.machineIncrement; return [for (var k = inc; k <= 300 + 1e-9; k += inc) _r2(k)];
+    case 'Polea': final inc = p.cableIncrement <= 0 ? 2.5 : p.cableIncrement; return [for (var k = inc; k <= 150 + 1e-9; k += inc) _r2(k)];
+    case 'Kettlebell': return [for (final k in _kettlebells) k.toDouble()];
+    case 'Disco': return const [1.25, 2.5, 5, 10, 15, 20, 25];
+    default: return [for (var k = 0.0; k <= 100 + 1e-9; k += 2.5) _r2(k)];
+  }
+}
+/// La carga disponible más alta que no pase del objetivo (+2 % de tolerancia).
+double? roundDown(double kg, Profile p, [double tol = 0.02, Exercise? ex]) {
+  final l = loadsFor(p, ex); if (l.isEmpty || kg <= 0) return null;
   var best = l.first; for (final v in l) { if (v <= kg * (1 + tol)) best = v; }
   return best;
 }
-double stepDb(double kg, Profile p, int dir) {
-  final l = p.dumbbells; if (l.isEmpty) return kg;
+double stepDb(double kg, Profile p, int dir, [Exercise? ex]) {
+  final l = loadsFor(p, ex); if (l.isEmpty) return kg;
   var i = l.indexWhere((v) => v >= kg - 1e-9); if (i < 0) i = l.length - 1;
   return l[(i + dir).clamp(0, l.length - 1)];
 }
@@ -187,28 +206,30 @@ Prescription prescribe(RoutineExercise re, Profile p, List<SetObs> sets, {Readin
   final mult = ready?.mult ?? 1;
   double? kg; String why;
   if (k != null && k.n >= 2 && !(meso?.deload ?? false)) {
-    kg = roundDown(loadFor(k.level, tgt, rir.toDouble()) * mult, p);
+    kg = roundDown(loadFor(k.level, tgt, rir.toDouble()) * mult, p, 0.02, ex);
     why = '1RM estimado ${_f1(k.level)} kg (±${_f1(1.64 * k.sd)}) · $tgt reps dejando $rir = ${(pct(tgt + rir) * 100).round()} %';
   } else if (last != null) {
     final hit = lastReps.length >= nSets && lastReps.take(nSets).every((r) => r >= re.repMax);
     final miss = lastReps.any((r) => r < re.repMin);
-    kg = meso?.deload ?? false ? roundDown(last.kg * 0.9, p) : hit ? stepDb(last.kg, p, 1) : miss ? stepDb(last.kg, p, -1) : last.kg;
+    kg = meso?.deload ?? false ? roundDown(last.kg * 0.9, p, 0.02, ex) : hit ? stepDb(last.kg, p, 1, ex) : miss ? stepDb(last.kg, p, -1, ex) : last.kg;
     why = meso?.deload ?? false ? 'Descarga: un 10 % menos y 2 reps más en reserva.' : hit ? 'Llegaste al máximo de reps en todas las series: sube un escalón.' : miss ? 'Quedaste por debajo del mínimo: baja un escalón.' : 'Mismo peso: intenta sumar repeticiones.';
   } else if (k != null) {
-    kg = roundDown(loadFor(k.level, tgt, rir.toDouble()) * mult, p);
+    kg = roundDown(loadFor(k.level, tgt, rir.toDouble()) * mult, p, 0.02, ex);
     why = 'Calculado con tu mejor serie de press: $tgt reps dejando $rir en reserva.';
+  } else if (ex != null && !ex.usesLoad) {
+    why = ex.timed ? 'Por tiempo: mantén la técnica y suma segundos cada semana.' : 'Peso corporal: busca $tgt reps dejando $rir en reserva; cuando pases de ${re.repMax}, añade lastre o una variante más difícil.';
   } else {
     why = 'Primera vez: elige un peso con el que hagas $tgt reps dejando $rir en reserva. Desde la próxima, lo calculo yo.';
   }
   return Prescription(exercise: re.exercise, sets: nSets, repMin: re.repMin, repMax: re.repMax, rir: rir, target: tgt, restS: restFor(re, p), kg: kg, reason: why,
-      warmups: warmups(kg, tgt, p, ex?.compound ?? false, older: (p.age ?? 30) >= 40), k: k, last: last);
+      warmups: warmups(kg, tgt, p, ex?.compound ?? false, older: (p.age ?? 30) >= 40, ex: ex), k: k, last: last);
 }
 
-List<WarmSet> warmups(double? workKg, int reps, Profile p, bool compound, {bool older = false}) {
+List<WarmSet> warmups(double? workKg, int reps, Profile p, bool compound, {bool older = false, Exercise? ex}) {
   if (workKg == null || !compound) return const [];
   final steps = reps <= 6 ? [(0.45, 8), (0.65, 4), (0.8, 2), (0.9, 1)] : older ? [(0.4, 10), (0.6, 5), (0.8, 2)] : [(0.5, 8), (0.75, 3)];
   final out = <WarmSet>[]; final seen = <double>{};
-  for (final (f, r) in steps) { final kg = roundDown(workKg * f, p, 0.05); if (kg == null || kg >= workKg || seen.contains(kg)) continue; seen.add(kg); out.add(WarmSet(kg, r, (f * 100).round())); }
+  for (final (f, r) in steps) { final kg = roundDown(workKg * f, p, 0.05, ex); if (kg == null || kg >= workKg || seen.contains(kg)) continue; seen.add(kg); out.add(WarmSet(kg, r, (f * 100).round())); }
   return out;
 }
 
@@ -223,11 +244,12 @@ double? nextSetLoad(Prescription rx, List<WorkoutSet> done, Profile p) {
     final d = work[i]; final zi = e1rm(d.kg, d.reps, d.rir ?? 2) / (1 - 0.02 * i); final r = math.pow(obsNoise(d.reps, d.rir ?? 2) * l, 2);
     final kk = pp / (pp + r); l = l + kk * (zi - l); pp = (1 - kk) * pp;
   }
+  final ex = exerciseByName(rx.exercise);
   final ideal = loadFor(l, rx.target, rx.rir.toDouble()) * (1 - 0.02 * n);
-  final step = (stepDb(s.kg, p, ideal > s.kg ? 1 : -1) - s.kg).abs();
+  final step = (stepDb(s.kg, p, ideal > s.kg ? 1 : -1, ex) - s.kg).abs();
   if (step == 0 || (ideal - s.kg).abs() < 0.4 * step) return s.kg;
-  final cand = roundDown(ideal, p) ?? s.kg;
-  return cand != s.kg ? cand : stepDb(s.kg, p, ideal > s.kg ? 1 : -1);
+  final cand = roundDown(ideal, p, 0.02, ex) ?? s.kg;
+  return cand != s.kg ? cand : stepDb(s.kg, p, ideal > s.kg ? 1 : -1, ex);
 }
 
 // ── Volumen semanal por músculo (series efectivas fraccionales) ──
@@ -236,8 +258,9 @@ Map<String, double> muscleSets(Iterable<SetObs> sets, String from, String to) {
   for (final s in sets) {
     if (s.day.compareTo(from) < 0 || s.day.compareTo(to) > 0 || s.rir > 4) continue; // lejos del fallo no cuenta como serie efectiva
     final ex = exerciseByName(s.exercise); if (ex == null) continue;
-    out[ex.group] = (out[ex.group] ?? 0) + 1;
-    for (final g in ex.secondaryGroups) { if (out.containsKey(g)) out[g] = out[g]! + 0.5; }
+    if (!out.containsKey(ex.group)) continue;
+    out[ex.group] = out[ex.group]! + 1;
+    for (final g in ex.secondaryGroups.map(groupOf).toSet()) { if (out.containsKey(g) && g != ex.group) out[g] = out[g]! + 0.5; }
   }
   return out;
 }
@@ -249,8 +272,9 @@ Map<String, double> plannedSets(List<Routine> routines, double sessionsPerWeek) 
   for (final r in routines) {
     for (final e in r.exercises) {
       final ex = exerciseByName(e.exercise); if (ex == null) continue;
+      if (!out.containsKey(ex.group)) continue;
       out[ex.group] = out[ex.group]! + e.sets * perRoutine;
-      for (final g in ex.secondaryGroups) { if (out.containsKey(g)) out[g] = out[g]! + 0.5 * e.sets * perRoutine; }
+      for (final g in ex.secondaryGroups.map(groupOf).toSet()) { if (out.containsKey(g) && g != ex.group) out[g] = out[g]! + 0.5 * e.sets * perRoutine; }
     }
   }
   return out;
@@ -313,13 +337,18 @@ PlateauInfo plateau(String ex, List<SetObs> sets, {String? today}) {
 
 // ── Objetivo de press de banca ──
 class BenchProjection { final double? current, goal, ratePerWeek; final String? eta; final List<(String, double)> history; const BenchProjection(this.current, this.goal, this.ratePerWeek, this.eta, this.history); }
+const barbellBench = 'Press de banca con barra';
 BenchProjection benchProjection(List<SetObs> sets, Profile p, {String? today}) {
-  final hoy = today ?? todayKey(); final k = strength(benchExercise, sets, today: hoy, seedKg: p.benchKg, seedReps: p.benchReps);
+  final hoy = today ?? todayKey();
+  // Con barra registrada se usa la barra (kg reales); si no, el press con mancuernas convertido a barra.
+  final useBar = sets.any((s) => s.exercise == barbellBench);
+  final f = useBar ? 1.0 : 2.5; double eq(double x) => x * f;
+  final k = useBar ? strength(barbellBench, sets, today: hoy) : strength(benchExercise, sets, today: hoy, seedKg: p.benchKg, seedReps: p.benchReps);
   if (k == null) return BenchProjection(null, p.benchGoalKg, null, null, const []);
-  final g = (p.benchGoalKg ?? 100) / 2.5; const tau = 26.0;
+  final g = (p.benchGoalKg ?? 100) / f; const tau = 26.0;
   String? eta;
   if (k.level >= g) { eta = hoy; } else if (k.trend > 0) { for (var t = 1; t <= 156; t++) { if (k.level + k.trend * tau * (1 - math.exp(-t / tau)) >= g) { eta = addDays(mondayKey(hoy), t * 7); break; } } }
-  return BenchProjection(barbellEq(k.level), p.benchGoalKg, barbellEq(k.trend), eta, [for (final s in k.series) (s.day, barbellEq(s.level))]);
+  return BenchProjection(eq(k.level), p.benchGoalKg, eq(k.trend), eta, [for (final s in k.series) (s.day, eq(s.level))]);
 }
 
 // ── Peso corporal ──

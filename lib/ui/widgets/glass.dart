@@ -75,21 +75,23 @@ class Glass extends StatelessWidget {
   final bool hero;
   final String? semantics;
   final bool blur;
-  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 24, this.onTap, this.hero = false, this.semantics, this.blur = true});
+  /// Por defecto, superficie plana y tranquila; `hero` o `blur` activan el cristal (desenfoque + brillo).
+  const Glass({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.radius = 22, this.onTap, this.hero = false, this.semantics, this.blur = false});
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final grad = hero
         ? (p.dark ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x33FFFFFF), Color(0x0FFFFFFF)]) : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF34343A), Color(0xFF0A0A0B)]))
-        : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [p.glassHi, p.glassLo]);
+        : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: blur ? [p.glassHi, p.glassLo] : [p.surface, p.surface]);
+    final glassy = hero || blur;
     Widget body = Container(
       padding: padding,
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), gradient: grad, border: Border.all(color: hero ? const Color(0x24FFFFFF) : p.edge)),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), border: GradientBoxBorder(radius: radius, color: p.spec)),
+      foregroundDecoration: glassy ? BoxDecoration(borderRadius: BorderRadius.circular(radius), border: GradientBoxBorder(radius: radius, color: p.spec)) : null,
       child: DefaultTextStyle.merge(style: TextStyle(color: hero ? Colors.white : p.text), child: child),
     );
-    if (blur) body = ClipRRect(borderRadius: BorderRadius.circular(radius), child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22), child: body));
-    body = DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? 0.45 : 0.12), blurRadius: 40, offset: const Offset(0, 18), spreadRadius: -18)]), child: body);
+    body = ClipRRect(borderRadius: BorderRadius.circular(radius), child: glassy ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22), child: body) : body);
+    if (glassy) body = DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? 0.4 : 0.1), blurRadius: 36, offset: const Offset(0, 16), spreadRadius: -18)]), child: body);
     return onTap == null ? Semantics(container: true, label: semantics, child: body) : Press(onTap: onTap, semantics: semantics, scale: 0.985, child: body);
   }
 }

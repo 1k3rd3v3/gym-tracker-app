@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:material_ui/material_ui.dart';
 import '../pose.dart';
+import '../verify.dart';
 import 'pose_source.dart';
 
 PoseSource? createCameraSource() => (Platform.isAndroid || Platform.isIOS) ? MlKitSource() : null;
@@ -19,11 +20,14 @@ class MlKitSource extends PoseSource {
   CameraLensDirection _dir = CameraLensDirection.front;
   final _det = PoseDetector(options: PoseDetectorOptions(mode: PoseDetectionMode.stream, model: PoseDetectionModel.base));
   final _ctrl = StreamController<PoseFrame>.broadcast();
+  final _scene = StreamController<SceneSample>.broadcast();
+  int _n = 0;
   bool _busy = false; final _sw = Stopwatch()..start();
   double _aspect = 0.75;
   static const _orient = {DeviceOrientation.portraitUp: 0, DeviceOrientation.landscapeLeft: 90, DeviceOrientation.portraitDown: 180, DeviceOrientation.landscapeRight: 270};
 
   @override Stream<PoseFrame> get frames => _ctrl.stream;
+  @override Stream<SceneSample> get scene => _scene.stream;
   @override bool get mirrored => _dir == CameraLensDirection.front;
   @override bool get canFlip => _cams.length > 1;
   @override double get aspect => _aspect;
@@ -47,6 +51,7 @@ class MlKitSource extends PoseSource {
     if (_busy) return; _busy = true;
     try {
       final input = _input(img, cam); if (input == null) return;
+      if (++_n % 15 == 0) { final g = _thumb(img, input.metadata!.rotation); if (g != null) _scene.add(SceneSample(gray: g)); }
       final poses = await _det.processImage(input);
       if (poses.isEmpty) { _ctrl.add(PoseFrame(_sw.elapsedMicroseconds / 1e6, List.filled(33, const Lm(0, 0, 0, 0)), _aspect)); return; }
       final rot = input.metadata!.rotation; final swap = rot == InputImageRotation.rotation90deg || rot == InputImageRotation.rotation270deg;
@@ -59,6 +64,23 @@ class MlKitSource extends PoseSource {
     } catch (_) {
       // Un fotograma con error no debe romper la sesión.
     } finally { _busy = false; }
+  }
+
+  /// Miniatura 32×24 en grises (orientada en vertical, como la ves) para la huella del lugar.
+  List<num>? _thumb(CameraImage img, InputImageRotation rot) {
+    try {
+      final pl = img.planes.first; final b = pl.bytes; final w = img.width, h = img.height; final bpr = pl.bytesPerRow; final bgra = Platform.isIOS;
+      final out = <num>[];
+      for (var gy = 0; gy < 24; gy++) {
+        for (var gx = 0; gx < 32; gx++) {
+          var u = (gx + 0.5) / 32, v = (gy + 0.5) / 24; if (mirrored) u = 1 - u;
+          final (sx, sy) = switch (rot) { InputImageRotation.rotation90deg => (v, 1 - u), InputImageRotation.rotation270deg => (1 - v, u), InputImageRotation.rotation180deg => (1 - u, 1 - v), _ => (u, v) };
+          final x = (sx * (w - 1)).round(), y = (sy * (h - 1)).round();
+          if (bgra) { final i = y * bpr + x * 4; out.add(0.114 * b[i] + 0.587 * b[i + 1] + 0.299 * b[i + 2]); } else { out.add(b[y * bpr + x]); }
+        }
+      }
+      return out;
+    } catch (_) { return null; }
   }
 
   InputImage? _input(CameraImage image, CameraDescription cam) {

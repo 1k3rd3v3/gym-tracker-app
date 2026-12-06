@@ -5,7 +5,7 @@ import '../../data/models.dart';
 import '../app_scope.dart';
 import '../theme.dart';
 import '../widgets/glass.dart';
-import 'exercise_picker.dart';
+import 'library_page.dart';
 
 class RoutineEditor extends StatefulWidget {
   final Routine? routine;
@@ -26,7 +26,7 @@ class _RoutineEditorState extends State<RoutineEditor> {
   }
 
   Future<void> _add() async {
-    final ex = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ExercisePicker()));
+    final ex = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const ExerciseLibraryPage(pick: true)));
     if (ex == null) return; final info = exerciseByName(ex);
     setState(() { dirty = true; r.exercises.add(RoutineExercise(routineId: r.id, exercise: ex, sets: 3, repMin: info?.repMin ?? 8, repMax: info?.repMax ?? 12, rir: info?.compound ?? false ? 2 : 1, restS: info?.compound ?? false ? 150 : 90)); });
   }
@@ -77,8 +77,16 @@ class _ExerciseRow extends StatelessWidget {
       Row(children: [
         ReorderableDragStartListener(index: index, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Icon(Icons.drag_indicator_rounded, color: pal.dim))),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(e.exercise, style: T.b(context, 15)), if (info != null) Text('${info.group}${info.secondary.isEmpty ? '' : ' · ${info.secondary}'}', style: T.muted(context, 12))])),
-        IconButton(tooltip: 'Quitar', onPressed: onRemove, icon: const Icon(Icons.remove_circle_outline_rounded)),
+        PopupMenuButton<String>(tooltip: 'Opciones', onSelected: (v) async {
+          if (v == 'ss') { e.superset = !e.superset; onChanged(); }
+          if (v == 'note') { final c = TextEditingController(text: e.notes); final r = await showDialog<String>(context: context, builder: (d) => AlertDialog(title: const Text('Nota del ejercicio'), content: TextField(controller: c, autofocus: true, maxLines: 3, decoration: const InputDecoration(hintText: 'Ej.: asiento en el 4, agarre neutro')), actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')), TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Guardar'))])); if (r != null) { e.notes = r; onChanged(); } }
+          if (v == 'del') onRemove();
+        }, itemBuilder: (_) => [PopupMenuItem(value: 'ss', child: Text(e.superset ? 'Quitar superserie' : 'Superserie con el siguiente')), const PopupMenuItem(value: 'note', child: Text('Nota')), const PopupMenuItem(value: 'del', child: Text('Quitar'))]),
       ]),
+      if (e.superset || e.notes.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(34, 2, 8, 4), child: Row(children: [
+        if (e.superset) ...[Icon(Icons.link_rounded, size: 15, color: pal.ice), const SizedBox(width: 4), Text('Superserie con el siguiente', style: TextStyle(color: pal.ice, fontSize: 12, fontWeight: FontWeight.w700)), const SizedBox(width: 10)],
+        if (e.notes.isNotEmpty) Expanded(child: Text(e.notes, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.muted(context, 12).copyWith(fontStyle: FontStyle.italic))),
+      ])),
       const SizedBox(height: 8),
       Row(children: [
         stepper('Series', '${e.sets}', () => e.sets = (e.sets - 1).clamp(1, 10), () => e.sets = (e.sets + 1).clamp(1, 10)),

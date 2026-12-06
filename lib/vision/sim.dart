@@ -84,6 +84,14 @@ List<Lm> exerciseFigure(Motion m, double p) {
       return sideFigure(0.38, 0.55, Dirs(torso: torso, arm: lerp(88, -55), fore: lerp(90, 90), thigh: 200, shank: -90, foot: 0));
     case 'raise_lat': case 'raise_rear': case 'shrug':
       return frontFigure(0.5, lerp(8, 85), lerp(8, 85));
+    case 'press_seat': case 'press_stand': case 'row_seat':
+      // Sentado y erguido; la mano va y viene en horizontal a la altura del hombro (cinemática inversa).
+      final a = _seg['brazo']!, b = _seg['antebrazo']!, reach = a + b;
+      final d = (m.key == 'row_seat' ? lerp(0.96, 0.3) : lerp(0.96, 0.3)) * reach;
+      final th = math.acos(((a * a + d * d - b * b) / (2 * a * d)).clamp(-1.0, 1.0));
+      final ex = a * math.cos(-th), ey = a * math.sin(-th);
+      final arm = -th * 180 / math.pi, fore = math.atan2(0 - ey, d - ex) * 180 / math.pi;
+      return sideFigure(0.42, 0.52, Dirs(torso: 88, arm: arm, fore: fore, thigh: 0, shank: -90));
     case 'curl': case 'row': case 'ext_oh': case 'press_v': default:
       final torso = m.posture == Posture.bentOver ? 30.0 : 88.0;
       final arm = m.key == 'row' ? -90.0 : -88.0;
